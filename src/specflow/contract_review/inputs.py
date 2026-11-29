@@ -45,7 +45,13 @@ def match_effective_scope(expression: dict, target: dict) -> str:
 
 
 def freeze_input(
-    request, snapshot: dict, profile: dict, input_id: str, original_request=None
+    request,
+    snapshot: dict,
+    profile: dict,
+    input_id: str,
+    original_request=None,
+    *,
+    runtime_assets=None,
 ) -> dict:
     raw = request.model_dump(exclude_none=True)
     sources = {item["path"]: item for item in snapshot["files"]}
@@ -80,6 +86,11 @@ def freeze_input(
                     "rule_source_refs": refs,
                 }
             )
+            if "required_source_selectors" in check:
+                checks[-1]["required_source_refs"] = [
+                    source_ref(item["path"], item["selector"])[0]
+                    for item in check["required_source_selectors"]
+                ]
     for value in raw["authority_bindings"]:
         ref, body = source_ref(value["path"], value["selector"], authority=True)
         binding = {"authority_binding_id": identity("binding"), **value, "source_ref": ref}
@@ -148,5 +159,7 @@ def freeze_input(
         "execution_profile": profile,
         "profile_hash": digest(profile),
     }
+    if runtime_assets is not None:
+        runtime_assets.freeze(value)
     value["input_hash"] = digest(value)
     return value

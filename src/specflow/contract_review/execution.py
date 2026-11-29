@@ -10,6 +10,7 @@ from specflow.contract_review.common import ReviewError, canonical, digest, iden
 from specflow.contract_review.process_identity import (
     current_process_identity,
     original_process_exited,
+    same_host_process_exited,
 )
 from specflow.contract_review.sources import select_text
 
@@ -17,7 +18,8 @@ from specflow.contract_review.sources import select_text
 class ExecutionLedger:
     def __init__(self, service):
         self.service, self.store = service, service.store
-        self.boot_id = identity("boot")
+        runtime = getattr(self.store.database, "mysql_runtime", None)
+        self.boot_id = runtime.boot_id if runtime is not None else identity("boot")
         self.process = current_process_identity()
 
     def start(self):
@@ -27,20 +29,15 @@ class ExecutionLedger:
                 "UPDATE contract_review_runtime SET owner_boot_id=:boot WHERE id=1",
                 boot=self.boot_id,
             )
-            rows = (
-                conn.exec_driver_sql("SELECT * FROM contract_review_jobs WHERE status='running'")
-                .mappings()
-                .all()
+            rows = self.store.rows(
+                conn, "SELECT * FROM contract_review_jobs WHERE status='running'"
             )
             for row in rows:
                 self._fail(conn, row, "INTERRUPTED", interrupted=True)
-            calls = (
-                conn.exec_driver_sql(
-                    "SELECT * FROM contract_review_calls WHERE status IN "
-                    "('intent_recorded','dispatch_started')"
-                )
-                .mappings()
-                .all()
+            calls = self.store.rows(
+                conn,
+                "SELECT * FROM contract_review_calls WHERE status IN "
+                "('intent_recorded','dispatch_started')",
             )
             for call in calls:
                 body = json.loads(call["body"])
@@ -98,15 +95,17 @@ class ExecutionLedger:
             body=canonical(account),
         )
 
-    def claim(self, *, _conn=None):
+    def claim(self, *, _conn=None, _job_id=None):
         with self.store.transaction() if _conn is None else nullcontext(_conn) as conn:
             runtime = self.owner(conn)
             if runtime["slot_call_id"] is not None or runtime["slot_discovery_call_id"] is not None:
                 return None
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_review_jobs WHERE status='queued' ORDER BY "
+                "SELECT * FROM contract_review_jobs WHERE status='queued' "
+                "AND (:job IS NULL OR id=:job) ORDER BY "
                 "created_at,id LIMIT 1",
+                job=_job_id,
             )
             if row is None:
                 return None
@@ -116,7 +115,9 @@ class ExecutionLedger:
                 )["body"]
             )
             profile = frozen["execution_profile"]
-            if self.service.profiles.get(profile["profile_id"]) != profile:
+            planning = frozen.get("work_kind") == "planning"
+            registry = self.service.planning.profiles if planning else self.service.profiles
+            if registry.get(profile["profile_id"]) != profile:
                 self._fail(conn, row, "RETRY_PROFILE_UNAVAILABLE")
                 return None
             account = self.account(conn, row["review_id"])
@@ -173,11 +174,37 @@ class ExecutionLedger:
                 "job_claimed",
                 {"deadline": deadline, "time_reserved": reserved},
             )
+            if planning:
+                from specflow.planning.context import LeaseIdentity, load_execution_context
+
+                runtime_context = load_execution_context(
+                    conn,
+                    LeaseIdentity(
+                        row["review_id"], row["id"], row["input_id"], self.boot_id, token
+                    ),
+                    self.service.planning,
+                )
+                return {
+                    "job_id": row["id"],
+                    "review_id": row["review_id"],
+                    "input_id": row["input_id"],
+                    "attempt_token": token,
+                    "deadline": deadline,
+                    "work_kind": "planning",
+                    "runtime": runtime_context,
+                    "frozen": frozen,
+                    **(
+                        {"purpose": body["purpose"], "intent_id": body["intent_id"]}
+                        if body.get("purpose")
+                        else {}
+                    ),
+                }
             sources = {}
-            for source in conn.execute(
-                text("SELECT * FROM contract_review_source_blobs WHERE snapshot_id=:snapshot"),
-                {"snapshot": frozen["snapshot_id"]},
-            ).mappings():
+            for source in self.store.rows(
+                conn,
+                "SELECT * FROM contract_review_source_blobs WHERE snapshot_id=:snapshot",
+                snapshot=frozen["snapshot_id"],
+            ):
                 sources[source["id"]] = {
                     "source_id": source["id"],
                     "path": source["path"],
@@ -289,7 +316,8 @@ class ExecutionLedger:
             )
             self.store.execute(
                 conn,
-                "INSERT INTO contract_review_calls VALUES "
+                "INSERT INTO contract_review_calls "
+                "(id,job_id,step_id,physical_retry_no,status,body,version) VALUES "
                 "(:id,:job,:step,0,'intent_recorded',:body,1)",
                 id=call_id,
                 job=context["job_id"],
@@ -652,7 +680,12 @@ class ExecutionLedger:
             )
         if row:
             body = json.loads(row["body"])
-            if original_process_exited(body["process"]):
+            exited = (
+                same_host_process_exited(body["process"])
+                if self.store.database.is_mysql
+                else original_process_exited(body["process"])
+            )
+            if exited:
                 self.settle_call(
                     row["id"],
                     body["execution_instance_id"],
@@ -747,6 +780,8 @@ class ExecutionLedger:
             "job_interrupted" if interrupted else "job_failed",
             {"error_code": code},
         )
+        if hasattr(self.service, "planning"):
+            self.service.planning.on_job_failure(conn, row, code)
 
     def fail(self, context, code, elapsed=None):
         with self.store.transaction() as conn:
@@ -757,16 +792,11 @@ class ExecutionLedger:
             if row["status"] != "running" or row["attempt_token"] != context["attempt_token"]:
                 return
             self._fail(conn, row, code, interrupted=code == "INTERRUPTED")
-            calls = (
-                conn.execute(
-                    text(
-                        "SELECT * FROM contract_review_calls WHERE job_id=:job AND status "
-                        "IN ('intent_recorded','dispatch_started')"
-                    ),
-                    {"job": row["id"]},
-                )
-                .mappings()
-                .all()
+            calls = self.store.rows(
+                conn,
+                "SELECT * FROM contract_review_calls WHERE job_id=:job AND status "
+                "IN ('intent_recorded','dispatch_started')",
+                job=row["id"],
             )
             for call in calls:
                 body = json.loads(call["body"])

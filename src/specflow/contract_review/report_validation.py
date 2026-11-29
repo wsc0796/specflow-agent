@@ -2,7 +2,13 @@
 
 from specflow.contract_review.common import canonical, digest
 from specflow.contract_review.inputs import match_effective_scope
-from specflow.contract_review.protocol import ReportPayload
+from specflow.contract_review.protocol import (
+    ADOPTION_DOMAIN,
+    EXTERNAL_EVIDENCE_DOMAIN,
+    OBSERVATION_DOMAIN,
+    SOURCE_DOMAIN,
+    ReportPayload,
+)
 from specflow.contract_review.sources import select_text
 from specflow.contract_review.tool_protocol import covers_selector
 
@@ -10,6 +16,29 @@ from specflow.contract_review.tool_protocol import covers_selector
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+class ProtocolViolation(ValueError):
+    """A model-correctable reference error bound to one field of the action."""
+
+    def __init__(self, message, *, path, value=None, allowed=None):
+        super().__init__(message)
+        self.message = message
+        self.path = tuple(path)
+        self.value = value
+        self.allowed = allowed
+
+    def under(self, *prefix):
+        return ProtocolViolation(
+            self.message, path=(*prefix, *self.path), value=self.value, allowed=self.allowed
+        )
+
+
+def check(condition, message, path=None, value=None, allowed=None):
+    if path is None:
+        require(condition, message)
+    elif not condition:
+        raise ProtocolViolation(message, path=path, value=value, allowed=allowed)
 
 
 def unique(values, label):
@@ -40,18 +69,30 @@ def source_was_read(reference, reads, body):
     return covers_selector(matching, requested, len(body.splitlines()))
 
 
-def validate_source_refs(values, sources, read_refs):
+def check_source_ref(ref, sources, read_refs, path=None):
+    check(
+        ref["source_id"] in sources,
+        "Source belongs to another input",
+        path,
+        ref["source_id"],
+        SOURCE_DOMAIN,
+    )
+    source = sources[ref["source_id"]]
+    require(digest(source["body"].encode("utf-8")) == source["body_hash"], "Source body damaged")
+    select_text(source["body"], ref["selector"])
+    check(
+        source_was_read(ref, read_refs, source["body"]),
+        "Referenced body was not projected",
+        path,
+        ref["source_id"],
+        SOURCE_DOMAIN,
+    )
+
+
+def validate_source_refs(values, sources, read_refs, path=None):
     unique(values, "source reference")
-    for ref in values:
-        require(ref["source_id"] in sources, "Source belongs to another input")
-        source = sources[ref["source_id"]]
-        require(
-            digest(source["body"].encode("utf-8")) == source["body_hash"], "Source body damaged"
-        )
-        select_text(source["body"], ref["selector"])
-        require(
-            source_was_read(ref, read_refs, source["body"]), "Referenced body was not projected"
-        )
+    for index, ref in enumerate(values):
+        check_source_ref(ref, sources, read_refs, None if path is None else (*path, index))
 
 
 def validate_rule_body(adoption, sources, read_refs):
@@ -73,17 +114,35 @@ def validate_rule_body(adoption, sources, read_refs):
     require(digest(body.encode("utf-8")) == adoption["body_hash"], "Adopted rule body damaged")
 
 
-def validate_material_refs(values, frozen, sources, read_refs, observations=()):
+def validate_material_refs(values, frozen, sources, read_refs, observations=(), path=None):
     unique(values, "material")
     adoptions = keyed(frozen["adoption_records"], "adoption_id")
-    for ref in values:
+    for index, ref in enumerate(values):
+        where = None if path is None else (*path, index)
         if ref["kind"] == "source":
-            validate_source_refs([ref["source_ref"]], sources, read_refs)
+            check_source_ref(
+                ref["source_ref"],
+                sources,
+                read_refs,
+                None if where is None else (*where, "source_ref"),
+            )
         elif ref["kind"] == "rule":
-            require(ref["adoption_id"] in adoptions, "Unknown adoption")
+            check(
+                ref["adoption_id"] in adoptions,
+                "Unknown adoption",
+                None if where is None else (*where, "adoption_id"),
+                ref["adoption_id"],
+                ADOPTION_DOMAIN,
+            )
             validate_rule_body(adoptions[ref["adoption_id"]], sources, read_refs)
         else:
-            require(ref["observation_id"] in observations, "Unknown accepted observation")
+            check(
+                ref["observation_id"] in observations,
+                "Unknown accepted observation",
+                None if where is None else (*where, "observation_id"),
+                ref["observation_id"],
+                OBSERVATION_DOMAIN,
+            )
 
 
 def validate_report(
@@ -178,9 +237,16 @@ def validate_report(
     require(set(coverage) == set(targets), "Coverage must equal frozen targets")
     require(set(results) == set(checks), "Results must equal frozen checks")
 
-    def refs(values, allowed, label):
+    def refs(values, allowed, label, path=None, domain=None):
         unique(values, label)
-        require(all(item in allowed for item in values), f"Unknown {label}")
+        for index, item in enumerate(values):
+            check(
+                item in allowed,
+                f"Unknown {label}",
+                None if path is None else (*path, index),
+                item,
+                domain,
+            )
 
     def source_refs(values):
         validate_source_refs(values, sources, read_refs)
@@ -188,9 +254,9 @@ def validate_report(
     def materials(values):
         validate_material_refs(values, frozen, sources, read_refs, observations)
 
-    def external_refs(values, target_ids, *, supporting):
-        refs(values, evidence_adoptions, "adopted evidence")
-        refs(values, projected_evidence_ids, "projected evidence")
+    def external_refs(values, target_ids, *, supporting, path=None):
+        refs(values, evidence_adoptions, "adopted evidence", path, EXTERNAL_EVIDENCE_DOMAIN)
+        refs(values, projected_evidence_ids, "projected evidence", path, EXTERNAL_EVIDENCE_DOMAIN)
         for evidence_id in values:
             binding = evidence_adoptions[evidence_id]
             require(
@@ -226,10 +292,16 @@ def validate_report(
                 == "match",
                 "Rule effective scope is unresolved or excluded",
             )
-    for item in findings.values():
+    for index, item in enumerate(payload["findings"]):
         refs(item["target_ids"], targets, "target")
         refs(item["rule_refs"], adoptions, "adoption")
-        refs(item["observation_refs"], observations, "accepted observation")
+        refs(
+            item["observation_refs"],
+            observations,
+            "accepted observation",
+            ("findings", index, "observation_refs"),
+            OBSERVATION_DOMAIN,
+        )
         unique(item["affected_artifacts"], "artifact role")
         unique(item["labels"], "label")
         source_refs(item["source_refs"])
@@ -237,6 +309,7 @@ def validate_report(
             item["verification_evidence_refs"],
             item["target_ids"],
             supporting=item["judgment_status"] in ("supported_deviation", "no_deviation"),
+            path=("findings", index, "verification_evidence_refs"),
         )
         for relation in item["related_findings"]:
             previous = historical_reports.get(relation["report_revision_id"], {})
@@ -271,7 +344,8 @@ def validate_report(
                 any(item["id"] in question["finding_ids"] for question in questions.values()),
                 "Decision finding lacks a question",
             )
-    for identifier, item in results.items():
+    for index, item in enumerate(payload["check_results"]):
+        identifier = item["check_id"]
         refs(item["finding_ids"], findings, "finding")
         refs(item["observation_refs"], observations, "accepted observation")
         source_refs(item["source_refs"])
@@ -281,6 +355,26 @@ def validate_report(
                 "Check/finding target mismatch",
             )
         if item["status"] == "checked":
+            for required in checks[identifier].get("required_source_refs", []):
+                check(
+                    required["source_id"] in sources,
+                    "Required source belongs to another input",
+                    ("check_results", index, "source_refs"),
+                    required["source_id"],
+                    SOURCE_DOMAIN,
+                )
+                check(
+                    source_was_read(
+                        required, item["source_refs"], sources[required["source_id"]]["body"]
+                    ),
+                    "Required source is not fully cited by checked result",
+                    ("check_results", index, "source_refs"),
+                    required["source_id"],
+                    SOURCE_DOMAIN,
+                )
+                check_source_ref(
+                    required, sources, read_refs, ("check_results", index, "source_refs")
+                )
             require(
                 item["finding_ids"] and (item["source_refs"] or item["observation_refs"]),
                 "Checked needs evidence",
@@ -332,7 +426,14 @@ def validate_report(
             require(item["missing_information"], "Coverage gap lacks explanation")
             if item["status"] == "not_read":
                 require(not item["source_refs"], "Unread target claims read references")
-    for item in work.values():
+    target_paths = {item.get("source_path") for item in targets.values()}
+    comparison_paths = {
+        sources[ref["source_id"]]["path"]
+        for item in checks.values()
+        for ref in item.get("required_source_refs", [])
+        if ref["source_id"] in sources
+    } - target_paths
+    for index, item in enumerate(payload["work_items"]):
         refs(item["finding_ids"], findings, "finding")
         refs(item["target_ids"], targets, "target")
         refs(item["rule_refs"], adoptions, "adoption")
@@ -341,6 +442,25 @@ def validate_report(
         source_refs(item["source_refs"])
         require(item["id"] not in item["depends_on"], "Self dependency")
         if item["handling_intent"]["kind"] not in ("obtain_evidence", "resolve_rule"):
+            for scope_index, scope in enumerate(item["proposed_scope"]["include"]):
+                for path_index, path in enumerate(scope["paths"]):
+                    check(
+                        not any(
+                            source == path or source.startswith(path + "/")
+                            for source in comparison_paths
+                        ),
+                        "Modification scope includes an explicit comparison source",
+                        (
+                            "work_items",
+                            index,
+                            "proposed_scope",
+                            "include",
+                            scope_index,
+                            "paths",
+                            path_index,
+                        ),
+                        path,
+                    )
             require(
                 item["rule_refs"] and item["source_refs"], "Supported change needs rule and source"
             )
@@ -364,7 +484,7 @@ def validate_report(
 
     for identifier in work:
         visit(identifier)
-    for item in acceptances.values():
+    for index, item in enumerate(payload["acceptance_items"]):
         require(item["work_item_id"] in work, "Acceptance has no work item")
         require(
             item["id"] in work[item["work_item_id"]]["acceptance_ids"], "Missing reverse acceptance"
@@ -373,7 +493,12 @@ def validate_report(
         refs(item["target_ids"], targets, "target")
         refs(item["rule_refs"], adoptions, "adoption")
         source_refs(item["source_refs"])
-        external_refs(item["evidence_refs"], item["target_ids"], supporting=True)
+        external_refs(
+            item["evidence_refs"],
+            item["target_ids"],
+            supporting=True,
+            path=("acceptance_items", index, "evidence_refs"),
+        )
     mapping = {
         "not_checked": "unchecked",
         "unsupported": "unsupported_structure",

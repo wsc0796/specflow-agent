@@ -1,6 +1,7 @@
 """SQLite persistence for T-002."""
 
 from collections.abc import Generator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -12,12 +13,11 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    create_engine,
-    event,
     func,
     inspect,
     text,
 )
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
@@ -25,6 +25,12 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
     sessionmaker,
+)
+
+from specflow.database_connections import (
+    create_probe_capable_engine,
+    create_read_only_mysql_engine,
+    require_sqlite_business_backend,
 )
 
 
@@ -102,19 +108,130 @@ class ReviewDecision(Base):
 
 
 class Database:
-    def __init__(self, url: str) -> None:
-        self.engine = create_engine(url, connect_args={"check_same_thread": False})
-        event.listen(
-            self.engine,
-            "connect",
-            lambda connection, _: (
-                connection.execute("PRAGMA foreign_keys=ON"),
-                connection.execute("PRAGMA busy_timeout=5000"),
-            ),
+    def __init__(self, url: str, *, mysql_test_registration=None) -> None:
+        self.is_mysql = make_url(url).get_backend_name() == "mysql"
+        self.mysql_runtime = None
+        self.mysql_test_registration = mysql_test_registration
+        if self.is_mysql and mysql_test_registration is not None:
+            from specflow.mysql_migrations import validate_registration
+
+            validate_registration(mysql_test_registration)
+            if (
+                mysql_test_registration.get("runtime_purpose")
+                != "specflow-mysql-p3-synthetic-runtime"
+                or mysql_test_registration.get("schema_version") != 2
+                or make_url(url).database != mysql_test_registration["database"]
+            ):
+                raise ValueError("Explicit P3 synthetic runtime registration is required")
+            self.engine = create_read_only_mysql_engine(url)
+        else:
+            require_sqlite_business_backend(url)
+            self.engine = create_probe_capable_engine(url)
+        self.factory = sessionmaker(
+            self.engine, expire_on_commit=False, info={"specflow_database": self}
         )
-        self.factory = sessionmaker(self.engine, expire_on_commit=False)
+
+    def start_mysql_runtime(self):
+        if not self.is_mysql:
+            return None
+        from specflow.business_sql import validate_mysql_full_value_keys
+        from specflow.mysql_migrations_v2 import verify_runtime_schema
+        from specflow.mysql_runtime import AUTO_PREVIOUS_BOOT, MySQLWriteKernel
+
+        if self.mysql_runtime is not None:
+            self.mysql_runtime._alive()
+            return self.mysql_runtime
+        reader = self.engine
+        self.mysql_runtime = MySQLWriteKernel(
+            self.engine.url,
+            self.mysql_test_registration,
+            schema_validator=verify_runtime_schema,
+            full_value_validator=validate_mysql_full_value_keys,
+            previous_boot_id=AUTO_PREVIOUS_BOOT,
+        )
+        self.engine = self.mysql_runtime.read_engine
+        self.factory.configure(bind=self.engine)
+        reader.dispose()
+        return self.mysql_runtime
+
+    def _require_runtime(self):
+        from specflow.mysql_runtime import MySQLRuntimeError
+
+        if self.mysql_runtime is None:
+            raise MySQLRuntimeError("INSTANCE_NOT_ADMITTED", instance_lost=True)
+        self.mysql_runtime._alive()
+
+    @contextmanager
+    def write_connection(self):
+        if not self.is_mysql:
+            with self.engine.begin() as connection:
+                yield connection
+            return
+        from specflow.mysql_runtime import MySQLRuntimeError
+
+        try:
+            self._require_runtime()
+            with self.mysql_runtime.transaction() as context:
+                yield context.connection
+        except MySQLRuntimeError as error:
+            self._raise_runtime_error(error)
+
+    @contextmanager
+    def write_session(self):
+        if not self.is_mysql:
+            with self.factory.begin() as session:
+                yield session
+            return
+        from specflow.mysql_runtime import MySQLRuntimeError
+
+        try:
+            self._require_runtime()
+            with self.mysql_runtime.transaction() as context:
+                context.session.info["specflow_database"] = self
+                yield context.session
+        except MySQLRuntimeError as error:
+            self._raise_runtime_error(error)
+
+    @staticmethod
+    def _raise_runtime_error(error):
+        from specflow.contract_review.common import ReviewError
+
+        raise ReviewError(
+            error.code,
+            "数据库写实例暂时不可用。",
+            503,
+            retryable=error.retryable,
+            instance_lost=error.instance_lost,
+            dbapi_code=error.dbapi_code,
+            phase=error.phase,
+        ) from None
+
+    @contextmanager
+    def read_connection(self):
+        if self.is_mysql:
+            if self.mysql_runtime is None:
+                self._require_runtime()
+            with self.mysql_runtime.read() as connection:
+                yield connection
+        else:
+            with self.engine.connect() as connection:
+                connection.exec_driver_sql("BEGIN")
+                try:
+                    yield connection
+                finally:
+                    connection.rollback()
+
+    def close(self):
+        if self.mysql_runtime is not None:
+            self.mysql_runtime.close()
+        self.engine.dispose()
 
     def create_schema(self) -> None:
+        if self.is_mysql:
+            # Independently migrated/latest schema was verified under the same
+            # instance lock before owner admission. Application startup runs no DDL.
+            self._require_runtime()
+            return
         Base.metadata.create_all(self.engine)
         self._add_workflow_run_metadata_columns()
 
@@ -145,6 +262,8 @@ class Database:
                     )
 
     def sessions(self) -> Generator[Session, None, None]:
+        if self.is_mysql and self.mysql_runtime is None:
+            self._require_runtime()
         session = self.factory()
         try:
             yield session

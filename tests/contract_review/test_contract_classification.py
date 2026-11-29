@@ -86,6 +86,100 @@ def test_supported_deviation_and_not_run_do_not_automatically_degrade(report_con
     }
 
 
+def required_implementation(context):
+    report, frozen, sources, reads = copy.deepcopy(context)
+    ref = {"source_id": "impl", "selector": {"kind": "full"}}
+    body = "def endpoint():\n    return {'job_id': 'ok'}\n"
+    sources["impl"] = {"path": "src/api.py", "body": body, "body_hash": digest(body.encode())}
+    frozen["check_manifest"][0]["required_source_refs"] = [ref]
+    return report, frozen, sources, reads, ref
+
+
+@pytest.mark.parametrize("mode", ["directory_only", "partial", "omitted_citation"])
+def test_checked_requires_full_required_source_citation(report_context, mode):
+    report, frozen, sources, reads, ref = required_implementation(report_context)
+    if mode == "partial":
+        partial = {
+            "source_id": "impl",
+            "selector": {"kind": "lines", "start_line": 1, "end_line": 1},
+        }
+        reads.append(partial)
+        report["check_results"][0]["source_refs"].append(partial)
+    elif mode == "omitted_citation":
+        reads.append(ref)
+    with pytest.raises(ValueError, match="Required source"):
+        validate_report(report, frozen, sources, reads)
+
+
+@pytest.mark.parametrize("path", ["src/api.py", "src"])
+@pytest.mark.parametrize("intent", ["align_documentation", "restore_implementation"])
+def test_explicit_comparison_source_cannot_become_modification_scope(report_context, path, intent):
+    report, frozen, sources, reads, ref = required_implementation(report_context)
+    reads.append(ref)
+    report["check_results"][0]["source_refs"].append(ref)
+    item = work_item("w", [])
+    item.update(rule_refs=["a"], source_refs=[ref])
+    item["handling_intent"]["kind"] = intent
+    item["proposed_scope"]["include"] = [{"artifact_role": "documentation", "paths": [path]}]
+    report["work_items"] = [item]
+    with pytest.raises(ValueError, match="comparison source"):
+        validate_report(report, frozen, sources, reads)
+
+
+@pytest.mark.parametrize("intent", ["obtain_evidence", "resolve_rule", "align_documentation"])
+def test_required_source_full_line_union_and_permitted_scopes(report_context, intent):
+    report, frozen, sources, reads, ref = required_implementation(report_context)
+    refs = [
+        {"source_id": "impl", "selector": {"kind": "lines", "start_line": n, "end_line": n}}
+        for n in (1, 2)
+    ]
+    reads.extend(refs)
+    report["check_results"][0]["source_refs"].extend(refs)
+    item = work_item("w", [])
+    item.update(rule_refs=["a"], source_refs=[ref])
+    item["handling_intent"]["kind"] = intent
+    item["proposed_scope"]["include"] = [
+        {
+            "artifact_role": "documentation",
+            "paths": ["src/api.py" if intent != "align_documentation" else "api.py"],
+        }
+    ]
+    report["work_items"] = [item]
+    payload, quality = validate_report(report, frozen, sources, reads)
+    assert quality["level"] == "complete"
+    assert payload["work_items"][0]["execution_authorized"] is False
+
+
+def test_required_source_can_be_an_explicit_target_and_remain_modifiable(report_context):
+    report, frozen, sources, reads, ref = required_implementation(report_context)
+    frozen["target_manifest"][0]["source_path"] = "src/api.py"
+    frozen["adoption_records"][0]["effective_scope_expression"]["base_scope"]["source_paths"] = [
+        "src/api.py"
+    ]
+    reads.append(ref)
+    report["check_results"][0]["source_refs"].append(ref)
+    item = work_item("w", [])
+    item.update(rule_refs=["a"], source_refs=[ref])
+    item["handling_intent"]["kind"] = "restore_implementation"
+    item["proposed_scope"]["include"] = [
+        {"artifact_role": "implementation", "paths": ["src/api.py"]}
+    ]
+    report["work_items"] = [item]
+    assert validate_report(report, frozen, sources, reads)[1]["level"] == "complete"
+
+
+def test_required_source_gap_remains_honest_and_wrong_input_citation_is_rejected(report_context):
+    report, frozen, sources, reads, ref = required_implementation(report_context)
+    report["check_results"][0].update(
+        status="evidence_missing", missing_information=["未取得实现正文"]
+    )
+    report["coverage"][0].update(status="partial", missing_information=["未取得实现正文"])
+    assert validate_report(report, frozen, sources, reads)[1]["level"] == "degraded"
+    report["check_results"][0]["source_refs"].append({**ref, "source_id": "other-input-impl"})
+    with pytest.raises(ValueError, match="another input"):
+        validate_report(report, frozen, sources, reads)
+
+
 @pytest.mark.parametrize(
     "kind",
     [

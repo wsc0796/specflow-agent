@@ -20,6 +20,21 @@ IDs = Annotated[list[ID], Field(max_length=100)]
 NonEmptyIDs = Annotated[list[ID], Field(min_length=1, max_length=100)]
 Notes = Annotated[list[Text], Field(max_length=20)]
 
+SOURCE_DOMAIN = (
+    "已投影到本轮模型请求中的正文片段（source_id + selector），范围不得超过实际投影；"
+    "目录条目不算已读，先调用读取工具"
+)
+OBSERVATION_DOMAIN = "已投影到本轮模型请求中的工具观察 observation_id"
+ADOPTION_DOMAIN = "adoption_records 中的 adoption_id"
+EXTERNAL_EVIDENCE_DOMAIN = (
+    "仅限当前 input 已采用且已投影的外部核验 evidence_id；没有时必须为 []；"
+    "不得填写 observation_id、adoption_id 或 source_id"
+)
+REASON_EVIDENCE_NOTE = (
+    "带 kind 的 MaterialRef：source 只能引用已投影正文片段，rule 引用 adoption_id，"
+    "observation 引用已投影观察；只有目录信息时填 []"
+)
+
 
 class SourceRef(StrictModel):
     source_id: ID
@@ -104,8 +119,8 @@ class Finding(StrictModel):
     claim: LongText
     rule_refs: IDs
     source_refs: SourceRefs
-    observation_refs: IDs
-    verification_evidence_refs: IDs
+    observation_refs: IDs = Field(description=OBSERVATION_DOMAIN)
+    verification_evidence_refs: IDs = Field(description=EXTERNAL_EVIDENCE_DOMAIN)
     execution_verification: Literal["NOT_RUN"]
     limitations: Notes
     related_findings: Annotated[list[RelatedFinding], Field(max_length=100)] = Field(
@@ -236,7 +251,7 @@ class AcceptanceItem(StrictModel):
         list[Annotated[str, Field(min_length=1, max_length=1000)]],
         Field(min_length=1, max_length=20),
     ]
-    evidence_refs: IDs
+    evidence_refs: IDs = Field(description=EXTERNAL_EVIDENCE_DOMAIN)
     execution_status: Literal["NOT_RUN"]
 
 
@@ -262,7 +277,7 @@ class ReportPayload(StrictModel):
 
 class ActionReason(StrictModel):
     gap: Text
-    evidence_refs: Materials
+    evidence_refs: Materials = Field(description=REASON_EVIDENCE_NOTE)
     expected_information: Text
 
 

@@ -13,6 +13,7 @@ from specflow.contract_review.protocol import ReviewResult
 from specflow.contract_review.provider import ProviderFailure
 from specflow.contract_review.replay import RestartFresh
 from specflow.contract_review.report_validation import (
+    ProtocolViolation,
     keyed,
     require,
     unique,
@@ -41,6 +42,17 @@ def correction(error, code):
                 :5
             ]
         ]
+    elif isinstance(error, ProtocolViolation):
+        issue = {
+            "path": list(error.path),
+            "type": "protocol_violation",
+            "message": error.message[:200],
+        }
+        if error.value is not None:
+            issue["value"] = str(error.value)[:120]
+        if error.allowed:
+            issue["allowed"] = error.allowed
+        issues = [issue]
     else:
         issues = [{"message": str(error)[:300]}]
     return {
@@ -116,6 +128,7 @@ class DynamicRunner:
             state.context["sources"],
             reads,
             observations,
+            path=("reason", "evidence_refs"),
         )
         if action["action"] == "tool_call":
             action["arguments"] = state.tools.validate(action["tool"], action["arguments"])
@@ -163,18 +176,22 @@ class DynamicRunner:
                     child_spec = self._child_scope(action, latest)
                 elif action["action"] == "submit_report":
                     reads, observations = state.evidence(latest)
-                    report, quality = validate_report(
-                        action["report"],
-                        state.frozen,
-                        self.context["sources"],
-                        reads,
-                        observations=observations,
-                        historical_reports=self._history(action["report"]),
-                        projected_evidence_ids=[
-                            item["evidence_id"] for item in self.context["verification_evidence"]
-                        ],
-                        child_reviews=list(latest.values()),
-                    )
+                    try:
+                        report, quality = validate_report(
+                            action["report"],
+                            state.frozen,
+                            self.context["sources"],
+                            reads,
+                            observations=observations,
+                            historical_reports=self._history(action["report"]),
+                            projected_evidence_ids=[
+                                item["evidence_id"]
+                                for item in self.context["verification_evidence"]
+                            ],
+                            child_reviews=list(latest.values()),
+                        )
+                    except ProtocolViolation as error:
+                        raise error.under("report") from None
                 state.reviews = self.ledger.accept_action(
                     self.context, call_id, result, route_id, action
                 )

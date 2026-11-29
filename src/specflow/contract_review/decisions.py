@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 from sqlalchemy import text
 
+from specflow.business_sql import ensure_row
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
 from specflow.contract_review.inputs import match_effective_scope, match_scope
 from specflow.contract_review.protocol import SourceRefs
@@ -116,7 +117,7 @@ class DecisionService:
     def current_version(self, conn, project_id):
         row = self.store.row(
             conn,
-            "SELECT version FROM project_contract_rulesets WHERE project_id=:id",
+            ("SELECT version FROM project_contract_rulesets WHERE project_id=:id"),
             id=project_id,
         )
         return row["version"] if row else 0
@@ -138,8 +139,10 @@ class DecisionService:
             json.loads(row[0])
             for row in conn.execute(
                 text(
-                    "SELECT body FROM project_contract_decisions WHERE project_id=:project "
-                    "AND introduced_version<=:version ORDER BY introduced_version"
+                    "SELECT body FROM project_contract_decisions "
+                    "WHERE project_id=:project AND "
+                    "introduced_version<=:version ORDER BY "
+                    "introduced_version"
                 ),
                 {"project": project_id, "version": version},
             )
@@ -170,9 +173,12 @@ class DecisionService:
         review_id, report_id = provenance["review_id"], provenance["report_revision_id"]
         report = self.store.row(
             conn,
-            "SELECT rr.input_id FROM contract_review_reports rr JOIN contract_reviews cr "
-            "ON cr.id=rr.review_id WHERE rr.id=:report AND cr.id=:review "
-            "AND cr.project_id=:project",
+            (
+                "SELECT rr.input_id FROM contract_review_reports "
+                "rr JOIN contract_reviews cr ON "
+                "cr.id=rr.review_id WHERE rr.id=:report AND "
+                "cr.id=:review AND cr.project_id=:project"
+            ),
             report=report_id,
             review=review_id,
             project=project_id,
@@ -182,8 +188,11 @@ class DecisionService:
         for resolution_id in provenance["resolution_ids"]:
             row = self.store.row(
                 conn,
-                "SELECT id FROM contract_review_resolutions WHERE id=:id AND review_id=:review "
-                "AND report_id=:report AND input_id=:input",
+                (
+                    "SELECT id FROM contract_review_resolutions "
+                    "WHERE id=:id AND review_id=:review AND "
+                    "report_id=:report AND input_id=:input"
+                ),
                 id=resolution_id,
                 review=review_id,
                 report=report_id,
@@ -194,9 +203,13 @@ class DecisionService:
         for ref in provenance["source_refs"]:
             blob = self.store.row(
                 conn,
-                "SELECT b.raw_bytes,b.body_hash FROM contract_review_source_blobs b "
-                "JOIN contract_review_inputs i ON i.snapshot_id=b.snapshot_id "
-                "WHERE b.id=:id AND i.id=:input AND i.review_id=:review",
+                (
+                    "SELECT b.raw_bytes,b.body_hash FROM "
+                    "contract_review_source_blobs b JOIN "
+                    "contract_review_inputs i ON "
+                    "i.snapshot_id=b.snapshot_id WHERE b.id=:id AND "
+                    "i.id=:input AND i.review_id=:review"
+                ),
                 id=ref["source_id"],
                 input=report["input_id"],
                 review=review_id,
@@ -222,6 +235,10 @@ class DecisionService:
                 raise ReviewError("RULESET_VERSION_CONFLICT", "项目规则集版本已变化。")
             self._provenance(conn, project_id, payload["provenance"])
             records = self.views(self.records(conn, project_id, current))
+            if any(item.get("schema_version") == "project-rule.v2" for item in records):
+                raise ReviewError(
+                    "RULE_FORMAT_UNSUPPORTED", "此版本含一般规则；请用planning project-rules接口。"
+                )
             old = {item["project_decision_id"]: item for item in records}
             requested = payload.get("supersedes", payload.get("withdrawals", []))
             # Ownership is checked before effect validity, including mixed batches.
@@ -265,16 +282,19 @@ class DecisionService:
                 "original_request": original_request if original_request is not None else payload,
             }
             self.store.reserve_records(conn, len(canonical(record).encode("utf-8")))
-            self.store.execute(
+            ensure_row(
                 conn,
-                "INSERT INTO project_contract_rulesets VALUES (:id,0) "
-                "ON CONFLICT(project_id) DO NOTHING",
-                id=project_id,
+                "project_contract_rulesets",
+                {"project_id": project_id, "version": 0},
+                {"project_id": project_id},
             )
             changed = self.store.execute(
                 conn,
-                "UPDATE project_contract_rulesets SET version=:next "
-                "WHERE project_id=:id AND version=:old",
+                (
+                    "UPDATE project_contract_rulesets SET "
+                    "version=:next WHERE project_id=:id AND "
+                    "version=:old"
+                ),
                 id=project_id,
                 next=version,
                 old=current,
@@ -283,7 +303,11 @@ class DecisionService:
                 raise ReviewError("RULESET_VERSION_CONFLICT", "项目规则集版本已变化。")
             self.store.execute(
                 conn,
-                "INSERT INTO project_contract_decisions VALUES (:id,:project,:version,:body,:at)",
+                (
+                    "INSERT INTO project_contract_decisions (id,"
+                    "project_id,introduced_version,body,created_at) "
+                    "VALUES (:id,:project,:version,:body,:at)"
+                ),
                 id=decision_id,
                 project=project_id,
                 version=version,
@@ -322,6 +346,13 @@ class DecisionService:
             version = current if version is None else version
             if version > current:
                 raise ReviewError("RULESET_VERSION_CONFLICT", "规则集版本尚不存在。")
+            if any(
+                item.get("schema_version") == "project-rule.v2"
+                for item in self.records(conn, project_id, version)
+            ):
+                raise ReviewError(
+                    "RULE_FORMAT_UNSUPPORTED", "此规则集含新格式；请用planning project-rules接口。"
+                )
             values = [
                 item
                 for item in self.views(self.records(conn, project_id, version))
@@ -351,6 +382,13 @@ class DecisionService:
         frozen["adopted_ruleset_version"] = version
         if version is None:
             return
+        if any(
+            item.get("schema_version") == "project-rule.v2"
+            for item in self.records(conn, project_id, version)
+        ):
+            raise ReviewError(
+                "RULE_FORMAT_UNSUPPORTED", "旧契约协议无法完整解释此规则版本；请用planning接口。"
+            )
         for decision in self.views(self.records(conn, project_id, version)):
             if decision["operation"] == "withdraw":
                 continue

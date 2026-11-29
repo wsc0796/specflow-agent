@@ -26,9 +26,10 @@ def now() -> str:
 
 
 class ReviewError(Exception):
-    def __init__(self, code: str, message: str, status: int = 409, **details):
+    def __init__(self, code: str, message: str, status: int = 409, *, retryable=None, **details):
         super().__init__(message)
         self.code, self.message, self.status, self.details = code, message, status, details
+        self.retryable = self.status in (429, 503) if retryable is None else bool(retryable)
 
     def envelope(self) -> dict:
         return {
@@ -36,7 +37,7 @@ class ReviewError(Exception):
                 "code": self.code,
                 "message": self.message,
                 "request_id": identity("req"),
-                "retryable": self.status in (429, 503),
+                "retryable": self.retryable,
                 "details": self.details,
             }
         }

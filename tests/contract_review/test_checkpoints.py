@@ -675,6 +675,38 @@ def test_request_revision_reuses_sealed_bytes_preserves_checks_and_keeps_partial
         assert client.get(f"{URL}/{review_id}").json()["current_report_revision_id"] is None
 
 
+def test_required_sources_revision_changes_only_affected_check_and_preserves_old_input(
+    running_app, controlled_adapter
+):
+    with running_app(HumanAdapter(controlled_adapter())) as (client, domain, body):
+        body["targets"][0]["checks"][0]["required_source_selectors"] = [
+            {"path": "docs/api.md", "selector": {"kind": "full"}}
+        ]
+        review_id, state, report = waiting(client, body)
+        previous = frozen(domain, review_id, state["current_input_revision_id"])
+        domain.worker.close()
+        targets = copy.deepcopy(body["targets"])
+        targets[0]["checks"][0]["required_source_selectors"].append(
+            {"path": "src/api.py", "selector": {"kind": "full"}}
+        )
+        raw = revision(state, targets=targets)
+        response = post(client, review_id, raw, "required-revision", "revisions")
+        assert response.status_code == 202, response.text
+        assert (
+            post(client, review_id, raw, "required-revision", "revisions").json() == response.json()
+        )
+        current = frozen(domain, review_id, response.json()["input_revision_id"])
+        assert current["input_revision_id"] != previous["input_revision_id"]
+        assert current["input_hash"] != previous["input_hash"]
+        assert current["snapshot_id"] == previous["snapshot_id"]
+        assert current["target_manifest"] == previous["target_manifest"]
+        assert current["check_manifest"][0]["check_id"] != previous["check_manifest"][0]["check_id"]
+        assert len(current["check_manifest"][0]["required_source_refs"]) == 2
+        assert current["check_manifest"][1] == previous["check_manifest"][1]
+        assert frozen(domain, review_id, previous["input_revision_id"]) == previous
+        assert domain.report(review_id, report["report_revision_id"]) == report
+
+
 def test_new_source_revision_seals_new_commit_and_excludes_old_answer(
     running_app, controlled_adapter, git_repo
 ):

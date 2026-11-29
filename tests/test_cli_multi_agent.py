@@ -373,7 +373,17 @@ class TestMultiAgentRunner:
                 == sha256(canonical_json_bytes(outputs[payload_key])).hexdigest()
             )
 
-    def test_non_mock_provider_is_rejected_without_executing_agents(self, tmp_path: Path) -> None:
+    def test_non_mock_provider_is_rejected_without_executing_agents(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        # Keep the missing-configuration premise independent of the host environment.
+        for variable in (
+            "SPECFLOW_LLM_BASE_URL",
+            "SPECFLOW_LLM_API_KEY",
+            "SPECFLOW_LLM_MODEL",
+            "SPECFLOW_LLM_TIMEOUT_SECONDS",
+        ):
+            monkeypatch.delenv(variable, raising=False)
         repo = tmp_path / "test-repo"
         repo.mkdir()
         _write_matching_evidence(repo, "Test")

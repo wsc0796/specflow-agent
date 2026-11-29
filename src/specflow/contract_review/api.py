@@ -15,6 +15,7 @@ from specflow.contract_review.queries import event_view
 from specflow.contract_review.retries import RetryRequest
 from specflow.contract_review.schemas import CreateReview
 from specflow.contract_review.verification import VerificationImport
+from specflow.preparation import run_preparation
 
 router = APIRouter(prefix="/api/v1/contract-reviews", tags=["contract-reviews"])
 decisions_router = APIRouter(prefix="/api/v1/projects", tags=["contract-decisions"])
@@ -27,6 +28,7 @@ class BodyLimitMiddleware:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or not (
             scope["path"].startswith("/api/v1/contract-reviews")
+            or scope["path"].startswith("/api/v1/planning-requests")
             or scope["path"].startswith("/api/v1/contract-impact-discoveries")
             or (
                 scope["path"].startswith("/api/v1/projects/")
@@ -63,6 +65,17 @@ def service(request):
     value = getattr(request.app.state, "contract_reviews", None)
     if value is None:
         raise ReviewError("DEPENDENCY_UNAVAILABLE", "尚未配置审查运行底座。", 503)
+    review_id = request.path_params.get("review_id")
+    if review_id:
+        with value.store.read() as conn:
+            row = value.store.row(
+                conn,
+                "SELECT i.body FROM contract_reviews r JOIN contract_review_inputs i "
+                "ON i.id=r.current_input_id WHERE r.id=:id",
+                id=review_id,
+            )
+            if row and json.loads(row["body"]).get("work_kind") == "planning":
+                raise ReviewError("WORK_KIND_MISMATCH", "规划需求必须使用 planning 接口。", 404)
     return value
 
 
@@ -111,8 +124,10 @@ async def create_review(
     from starlette.concurrency import run_in_threadpool
 
     original = await request.json()
-    status, response = await run_in_threadpool(
-        service(request).create, body, idempotency_key, original
+    domain = service(request)
+    prior = await run_in_threadpool(domain.preflight_create, body, idempotency_key)
+    status, response = prior or await run_preparation(
+        request, domain.create, body, idempotency_key, original
     )
     return JSONResponse(response, status_code=status)
 
@@ -147,14 +162,27 @@ def resolution_batch(
 
 
 @router.post("/{review_id}/revisions", status_code=202)
-def revise_review(
+async def revise_review(
     review_id: str,
     body: RevisionRequest,
     request: Request,
     idempotency_key: Annotated[str, Header(min_length=1, max_length=128)],
 ):
     query_fields(request)
-    status, response = service(request).checkpoints.revise(review_id, body, idempotency_key)
+    from starlette.concurrency import run_in_threadpool
+
+    domain = service(request).checkpoints
+    prior, slow = await run_in_threadpool(
+        domain.preflight_revision, review_id, body, idempotency_key
+    )
+    if prior:
+        status, response = prior
+    elif slow:
+        status, response = await run_preparation(
+            request, domain.revise, review_id, body, idempotency_key
+        )
+    else:
+        status, response = await run_in_threadpool(domain.revise, review_id, body, idempotency_key)
     return JSONResponse(response, status_code=status)
 
 

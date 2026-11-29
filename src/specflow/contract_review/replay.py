@@ -7,6 +7,9 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
+from sqlalchemy import text
+
+from specflow.business_sql import sql_for
 from specflow.contract_review.actions import parse_action
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
 from specflow.contract_review.sources import strict_json
@@ -51,10 +54,12 @@ class ReplayRecords:
 
     def history(self, conn, job_id, before_step_seq=2**63 - 1):
         result = []
-        for row in conn.exec_driver_sql(
-            "SELECT body FROM contract_review_steps WHERE job_id=? "
-            "AND step_seq<? ORDER BY step_seq",
-            (job_id, before_step_seq),
+        for row in conn.execute(
+            text(
+                "SELECT body FROM contract_review_steps WHERE "
+                "job_id=:p0 AND step_seq<:p1 ORDER BY step_seq"
+            ),
+            {"p0": job_id, "p1": before_step_seq},
         ).mappings():
             body = json.loads(row["body"])
             if body.get("accepted"):
@@ -85,10 +90,28 @@ class ReplayRecords:
                 "kind": row["kind"],
                 "source_call_id": json.loads(row["body"])["source_call_id"],
             }
-            for row in conn.exec_driver_sql(
-                "SELECT * FROM contract_review_replay_bindings "
-                "WHERE job_id=? AND status='accepted' ORDER BY rowid",
-                (job_id,),
+            for row in conn.execute(
+                text(
+                    sql_for(
+                        conn,
+                        (
+                            "SELECT `id`,`job_id`,`step_id`,`source_job_id`,"
+                            "`source_step_id`,`kind`,`status`,`body`,"
+                            "`created_at` FROM "
+                            "contract_review_replay_bindings WHERE "
+                            "job_id=:p0 AND status='accepted' ORDER BY rowid"
+                        ),
+                        (
+                            "SELECT `id`,`job_id`,`step_id`,`source_job_id`,"
+                            "`source_step_id`,`kind`,`status`,`body`,"
+                            "`created_at` FROM "
+                            "contract_review_replay_bindings WHERE "
+                            "job_id=:p0 AND status='accepted' ORDER BY "
+                            "record_order"
+                        ),
+                    )
+                ),
+                {"p0": job_id},
             ).mappings()
         ]
         return value
@@ -149,7 +172,13 @@ class ReplayRecords:
             return None
         row = self.store.row(
             conn,
-            "SELECT * FROM contract_review_replay_bindings WHERE id=:id AND job_id=:job",
+            (
+                "SELECT `id`,`job_id`,`step_id`,`source_job_id`,"
+                "`source_step_id`,`kind`,`status`,`body`,"
+                "`created_at` FROM "
+                "contract_review_replay_bindings WHERE id=:id "
+                "AND job_id=:job"
+            ),
             id=handle,
             job=context["job_id"],
         )
@@ -163,7 +192,7 @@ class ReplayRecords:
             return json.loads(binding["body"])
         row = self.store.row(
             conn,
-            "SELECT body FROM contract_review_calls WHERE id=:id AND job_id=:job",
+            ("SELECT body FROM contract_review_calls WHERE id=:id AND job_id=:job"),
             id=handle,
             job=context["job_id"],
         )
@@ -172,18 +201,37 @@ class ReplayRecords:
         return json.loads(row["body"])
 
     def children(self, conn, context):
-        rows = conn.exec_driver_sql(
-            "SELECT body FROM contract_review_replay_bindings "
-            "WHERE job_id=? AND kind='child' AND status='accepted' ORDER BY rowid",
-            (context["job_id"],),
+        rows = conn.execute(
+            text(
+                sql_for(
+                    conn,
+                    (
+                        "SELECT body FROM "
+                        "contract_review_replay_bindings WHERE "
+                        "job_id=:p0 AND kind='child' AND "
+                        "status='accepted' ORDER BY rowid"
+                    ),
+                    (
+                        "SELECT body FROM "
+                        "contract_review_replay_bindings WHERE "
+                        "job_id=:p0 AND kind='child' AND "
+                        "status='accepted' ORDER BY record_order"
+                    ),
+                )
+            ),
+            {"p0": context["job_id"]},
         ).mappings()
         return [json.loads(row["body"])["child_row"] for row in rows]
 
     def review_child(self, conn, context, review):
-        for row in conn.exec_driver_sql(
-            "SELECT id,body FROM contract_review_replay_bindings "
-            "WHERE job_id=? AND kind='child' AND status='accepted'",
-            (context["job_id"],),
+        for row in conn.execute(
+            text(
+                "SELECT id,body FROM "
+                "contract_review_replay_bindings WHERE "
+                "job_id=:p0 AND kind='child' AND "
+                "status='accepted'"
+            ),
+            {"p0": context["job_id"]},
         ).mappings():
             body = json.loads(row["body"])
             if body["child_row"]["result_ref"] == review["child_result_ref"]:
@@ -191,7 +239,7 @@ class ReplayRecords:
                 self.growth(conn, context, row["body"], body)
                 self.store.execute(
                     conn,
-                    "UPDATE contract_review_replay_bindings SET body=:body WHERE id=:id",
+                    ("UPDATE contract_review_replay_bindings SET body=:body WHERE id=:id"),
                     id=row["id"],
                     body=canonical(body),
                 )
@@ -217,8 +265,11 @@ class ReplayRecords:
                 for review in action.get("child_result_reviews", []):
                     self.store.execute(
                         conn,
-                        "UPDATE contract_review_child_tasks SET latest_review=:body "
-                        "WHERE job_id=:job AND result_ref=:ref",
+                        (
+                            "UPDATE contract_review_child_tasks SET "
+                            "latest_review=:body WHERE job_id=:job AND "
+                            "result_ref=:ref"
+                        ),
                         job=context["job_id"],
                         ref=review["child_result_ref"],
                         body=canonical(review),
@@ -242,7 +293,7 @@ class ReplayRecords:
             )
             self.store.execute(
                 conn,
-                "UPDATE contract_review_replay_bindings SET status=:status WHERE id=:id",
+                ("UPDATE contract_review_replay_bindings SET status=:status WHERE id=:id"),
                 id=handle,
                 status="accepted" if accepted else "rejected",
             )
@@ -275,9 +326,9 @@ class ReplayRecords:
         components=None,
     ):
         fence(conn, context)
-        sequence = conn.exec_driver_sql(
-            "SELECT coalesce(max(step_seq),0)+1 FROM contract_review_steps WHERE job_id=?",
-            (context["job_id"],),
+        sequence = conn.execute(
+            text("SELECT coalesce(max(step_seq),0)+1 FROM contract_review_steps WHERE job_id=:p0"),
+            {"p0": context["job_id"]},
         ).scalar_one()
         step_id, handle = identity("step"), identity("reuse")
         old = source["step"]
@@ -321,8 +372,11 @@ class ReplayRecords:
         )
         self.store.execute(
             conn,
-            "INSERT INTO contract_review_steps (id,job_id,step_seq,role,logical_call_id,body) "
-            "VALUES (:id,:job,:seq,:role,:logical,:body)",
+            (
+                "INSERT INTO contract_review_steps (id,job_id,"
+                "step_seq,role,logical_call_id,body) VALUES (:id,"
+                ":job,:seq,:role,:logical,:body)"
+            ),
             id=step_id,
             job=context["job_id"],
             seq=sequence,
@@ -332,8 +386,13 @@ class ReplayRecords:
         )
         self.store.execute(
             conn,
-            "INSERT INTO contract_review_replay_bindings "
-            "VALUES (:id,:job,:step,:source_job,:source_step,:kind,:status,:body,:at)",
+            (
+                "INSERT INTO contract_review_replay_bindings (id,"
+                "job_id,step_id,source_job_id,source_step_id,"
+                "kind,status,body,created_at) VALUES (:id,:job,"
+                ":step,:source_job,:source_step,:kind,:status,"
+                ":body,:at)"
+            ),
             id=handle,
             job=context["job_id"],
             step=step_id,
@@ -376,7 +435,15 @@ class ReplaySession:
             self.source_id, self.fallback = job.get("retry_of_job_id"), job.get("recovery_fallback")
             if self.active:
                 source = self.store.row(
-                    conn, "SELECT * FROM contract_review_jobs WHERE id=:id", id=self.source_id
+                    conn,
+                    (
+                        "SELECT `id`,`review_id`,`input_id`,`attempt_no`,"
+                        "`status`,`owner_boot_id`,`attempt_token`,"
+                        "`started_at`,`deadline`,`finished_at`,`body`,"
+                        "`error_code`,`created_at`,`record_bytes` FROM "
+                        "contract_review_jobs WHERE id=:id"
+                    ),
+                    id=self.source_id,
                 )
                 if (
                     source is None
@@ -388,9 +455,11 @@ class ReplaySession:
                 self.source = dict(source)
                 self.steps = [
                     dict(row)
-                    for row in conn.exec_driver_sql(
-                        "SELECT * FROM contract_review_steps WHERE job_id=? ORDER BY step_seq",
-                        (self.source_id,),
+                    for row in conn.execute(
+                        text(
+                            "SELECT * FROM contract_review_steps WHERE job_id=:p0 ORDER BY step_seq"
+                        ),
+                        {"p0": self.source_id},
                     ).mappings()
                 ]
                 source_body = json.loads(source["body"])
@@ -402,25 +471,33 @@ class ReplaySession:
         """Detect missing accepted tails as well as a gap exposed by the next predecessor."""
         try:
             calls = list(
-                conn.exec_driver_sql(
-                    "SELECT id,step_id FROM contract_review_calls "
-                    "WHERE job_id=? AND status='accepted'",
-                    (self.source_id,),
+                conn.execute(
+                    text(
+                        "SELECT id,step_id FROM contract_review_calls "
+                        "WHERE job_id=:p0 AND status='accepted'"
+                    ),
+                    {"p0": self.source_id},
                 ).mappings()
             )
             bindings = list(
-                conn.exec_driver_sql(
-                    "SELECT step_id FROM contract_review_replay_bindings "
-                    "WHERE job_id=? AND status='accepted'",
-                    (self.source_id,),
+                conn.execute(
+                    text(
+                        "SELECT step_id FROM "
+                        "contract_review_replay_bindings WHERE "
+                        "job_id=:p0 AND status='accepted'"
+                    ),
+                    {"p0": self.source_id},
                 ).mappings()
             )
             call_events, reuse_events, child_events = set(), set(), set()
             abandoned = set(source_body.get("abandoned_step_ids", []))
-            for row in conn.exec_driver_sql(
-                "SELECT * FROM contract_review_events WHERE job_id=? "
-                "AND event_type IN ('result_accepted','result_reused','child_accepted')",
-                (self.source_id,),
+            for row in conn.execute(
+                text(
+                    "SELECT * FROM contract_review_events WHERE "
+                    "job_id=:p0 AND event_type IN ('result_accepted',"
+                    "'result_reused','child_accepted')"
+                ),
+                {"p0": self.source_id},
             ).mappings():
                 metadata, payload = json.loads(row["body"]), json.loads(row["payload"])
                 if (
@@ -446,10 +523,12 @@ class ReplaySession:
                 or child_events
                 != {
                     row["id"]
-                    for row in conn.exec_driver_sql(
-                        "SELECT id FROM contract_review_child_tasks "
-                        "WHERE job_id=? AND status='accepted'",
-                        (self.source_id,),
+                    for row in conn.execute(
+                        text(
+                            "SELECT id FROM contract_review_child_tasks "
+                            "WHERE job_id=:p0 AND status='accepted'"
+                        ),
+                        {"p0": self.source_id},
                     ).mappings()
                 }
             )
@@ -472,7 +551,13 @@ class ReplaySession:
             raise ValueError("accepted step compatibility or terminal boundary")
         binding = self.store.row(
             conn,
-            "SELECT * FROM contract_review_replay_bindings WHERE step_id=:step",
+            (
+                "SELECT `id`,`job_id`,`step_id`,`source_job_id`,"
+                "`source_step_id`,`kind`,`status`,`body`,"
+                "`created_at` FROM "
+                "contract_review_replay_bindings WHERE "
+                "step_id=:step"
+            ),
             step=step["id"],
         )
         if binding is not None:
@@ -491,7 +576,15 @@ class ReplaySession:
                 id=binding["source_step_id"],
             )
             owner = self.store.row(
-                conn, "SELECT * FROM contract_review_jobs WHERE id=:id", id=binding["source_job_id"]
+                conn,
+                (
+                    "SELECT `id`,`review_id`,`input_id`,`attempt_no`,"
+                    "`status`,`owner_boot_id`,`attempt_token`,"
+                    "`started_at`,`deadline`,`finished_at`,`body`,"
+                    "`error_code`,`created_at`,`record_bytes` FROM "
+                    "contract_review_jobs WHERE id=:id"
+                ),
+                id=binding["source_job_id"],
             )
             if (
                 origin is None
@@ -506,9 +599,9 @@ class ReplaySession:
             nested = object.__new__(ReplaySession)
             origin_steps = [
                 dict(row)
-                for row in conn.exec_driver_sql(
-                    "SELECT * FROM contract_review_steps WHERE job_id=? ORDER BY step_seq",
-                    (owner["id"],),
+                for row in conn.execute(
+                    text("SELECT * FROM contract_review_steps WHERE job_id=:p0 ORDER BY step_seq"),
+                    {"p0": owner["id"]},
                 ).mappings()
             ]
             origin_index = next(
@@ -548,9 +641,14 @@ class ReplaySession:
                 raise ValueError("replay receipt predecessor differs from original source")
         else:
             calls = list(
-                conn.exec_driver_sql(
-                    "SELECT * FROM contract_review_calls WHERE step_id=? AND status='accepted'",
-                    (step["id"],),
+                conn.execute(
+                    text(
+                        "SELECT `id`,`job_id`,`step_id`,"
+                        "`physical_retry_no`,`status`,`body`,`version` "
+                        "FROM contract_review_calls WHERE step_id=:p0 "
+                        "AND status='accepted'"
+                    ),
+                    {"p0": step["id"]},
                 ).mappings()
             )
             if len(calls) != 1:
@@ -614,9 +712,9 @@ class ReplaySession:
                 body["effective_mode"] = "fresh"
                 body["abandoned_step_ids"] = []
                 body["fresh_start_after_step_seq"] = 0
-                for step in conn.exec_driver_sql(
-                    "SELECT id,body,step_seq FROM contract_review_steps WHERE job_id=?",
-                    (self.context["job_id"],),
+                for step in conn.execute(
+                    text("SELECT id,body,step_seq FROM contract_review_steps WHERE job_id=:p0"),
+                    {"p0": self.context["job_id"]},
                 ).mappings():
                     prior = json.loads(step["body"])
                     prior["accepted"] = False
@@ -632,8 +730,10 @@ class ReplaySession:
                     )
                 self.store.execute(
                     conn,
-                    "UPDATE contract_review_replay_bindings SET status='abandoned' "
-                    "WHERE job_id=:job",
+                    (
+                        "UPDATE contract_review_replay_bindings SET "
+                        "status='abandoned' WHERE job_id=:job"
+                    ),
                     job=self.context["job_id"],
                 )
             self.store.execute(
@@ -664,7 +764,12 @@ class ReplaySession:
             return self.units[index]
         native = self.store.row(
             conn,
-            "SELECT * FROM contract_review_child_tasks WHERE job_id=:job AND parent_call_id=:call",
+            (
+                "SELECT `id`,`job_id`,`parent_call_id`,"
+                "`result_ref`,`status`,`body`,`latest_review` "
+                "FROM contract_review_child_tasks WHERE "
+                "job_id=:job AND parent_call_id=:call"
+            ),
             job=self.source_id,
             call=source["call_id"],
         )
@@ -672,8 +777,12 @@ class ReplaySession:
         if native is None and end < len(self.steps):
             binding = self.store.row(
                 conn,
-                "SELECT body FROM contract_review_replay_bindings "
-                "WHERE step_id=:step AND kind='child' AND status='accepted'",
+                (
+                    "SELECT body FROM "
+                    "contract_review_replay_bindings WHERE "
+                    "step_id=:step AND kind='child' AND "
+                    "status='accepted'"
+                ),
                 step=self.steps[end]["id"],
             )
             if binding:

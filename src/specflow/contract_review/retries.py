@@ -39,11 +39,19 @@ class RetryService:
             if prior is not None:
                 return prior
             review = self.service.require_review(conn, review_id)
+            self.service.require_no_change_execution(conn, review_id)
             if review["version"] != request.expected_version:
                 raise ReviewError("VERSION_CONFLICT", "审查版本已变化。")
             source = self.store.row(
                 conn,
-                "SELECT * FROM contract_review_jobs WHERE id=:id AND review_id=:review",
+                (
+                    "SELECT `id`,`review_id`,`input_id`,`attempt_no`,"
+                    "`status`,`owner_boot_id`,`attempt_token`,"
+                    "`started_at`,`deadline`,`finished_at`,`body`,"
+                    "`error_code`,`created_at`,`record_bytes` FROM "
+                    "contract_review_jobs WHERE id=:id AND "
+                    "review_id=:review"
+                ),
                 id=request.failed_job_id,
                 review=review_id,
             )
@@ -73,7 +81,7 @@ class RetryService:
             account = json.loads(
                 self.store.row(
                     conn,
-                    "SELECT body FROM contract_review_budget_accounts WHERE review_id=:review",
+                    ("SELECT body FROM contract_review_budget_accounts WHERE review_id=:review"),
                     review=review_id,
                 )["body"]
             )
@@ -99,9 +107,12 @@ class RetryService:
             self.store.reserve_records(conn, len(encoded.encode()))
             self.store.execute(
                 conn,
-                "INSERT INTO contract_review_jobs "
-                "(id,review_id,input_id,attempt_no,status,body,created_at) "
-                "VALUES (:id,:review,:input,:attempt,'queued',:body,:at)",
+                (
+                    "INSERT INTO contract_review_jobs (id,review_id,"
+                    "input_id,attempt_no,status,body,created_at) "
+                    "VALUES (:id,:review,:input,:attempt,'queued',"
+                    ":body,:at)"
+                ),
                 id=job_id,
                 review=review_id,
                 input=request.input_revision_id,
@@ -111,9 +122,12 @@ class RetryService:
             )
             changed = self.store.execute(
                 conn,
-                "UPDATE contract_reviews SET active_job_id=:job,current_report_id=NULL,"
-                "status='queued',version=version+1,updated_at=:at "
-                "WHERE id=:review AND version=:version",
+                (
+                    "UPDATE contract_reviews SET active_job_id=:job,"
+                    "current_report_id=NULL,status='queued',"
+                    "version=version+1,updated_at=:at WHERE "
+                    "id=:review AND version=:version"
+                ),
                 job=job_id,
                 at=now(),
                 review=review_id,

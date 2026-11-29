@@ -202,7 +202,7 @@ class VerificationService:
     def input(self, conn, review_id, input_id):
         row = self.store.row(
             conn,
-            "SELECT body FROM contract_review_inputs WHERE id=:id AND review_id=:review",
+            ("SELECT body FROM contract_review_inputs WHERE id=:id AND review_id=:review"),
             id=input_id,
             review=review_id,
         )
@@ -213,7 +213,7 @@ class VerificationService:
     def report(self, conn, review_id, report_id):
         row = self.store.row(
             conn,
-            "SELECT body FROM contract_review_reports WHERE id=:id AND review_id=:review",
+            ("SELECT body FROM contract_review_reports WHERE id=:id AND review_id=:review"),
             id=report_id,
             review=review_id,
         )
@@ -224,8 +224,11 @@ class VerificationService:
     def record(self, conn, review_id, evidence_id):
         row = self.store.row(
             conn,
-            "SELECT body FROM contract_review_verification_evidence "
-            "WHERE id=:id AND review_id=:review",
+            (
+                "SELECT body FROM "
+                "contract_review_verification_evidence WHERE "
+                "id=:id AND review_id=:review"
+            ),
             id=evidence_id,
             review=review_id,
         )
@@ -289,8 +292,11 @@ class VerificationService:
             self.store.reserve_records(conn, len(body.encode("utf-8")))
             updated = self.store.execute(
                 conn,
-                "UPDATE contract_reviews SET version=version+1,updated_at=:at "
-                "WHERE id=:id AND version=:expected",
+                (
+                    "UPDATE contract_reviews SET version=version+1,"
+                    "updated_at=:at WHERE id=:id AND "
+                    "version=:expected"
+                ),
                 id=review_id,
                 expected=request.expected_version,
                 at=timestamp,
@@ -299,8 +305,12 @@ class VerificationService:
                 raise ReviewError("VERSION_CONFLICT", "审查版本已变化。")
             self.store.execute(
                 conn,
-                "INSERT INTO contract_review_verification_evidence VALUES "
-                "(:id,:review,:input,:report,:body,:at)",
+                (
+                    "INSERT INTO contract_review_verification_evidenc"
+                    "e (id,review_id,input_id,report_id,body,"
+                    "created_at) VALUES (:id,:review,:input,:report,"
+                    ":body,:at)"
+                ),
                 id=evidence_id,
                 review=review_id,
                 input=request.input_revision_id,
@@ -418,11 +428,13 @@ class VerificationService:
             rows = (
                 conn.execute(
                     text(
-                        "SELECT id,body,created_at FROM contract_review_verification_evidence "
-                        "WHERE review_id=:review AND (:input IS NULL OR input_id=:input) "
-                        "AND (:report IS NULL OR report_id=:report) "
-                        "AND (created_at>:after OR (created_at=:after AND id>:last)) "
-                        "ORDER BY created_at,id LIMIT :limit"
+                        "SELECT id,body,created_at FROM "
+                        "contract_review_verification_evidence WHERE "
+                        "review_id=:review AND (:input IS NULL OR "
+                        "input_id=:input) AND (:report IS NULL OR "
+                        "report_id=:report) AND (created_at>:after OR "
+                        "(created_at=:after AND id>:last)) ORDER BY "
+                        "created_at,id LIMIT :limit"
                     ),
                     {**filters, "after": after_time, "last": after_id, "limit": limit + 1},
                 )

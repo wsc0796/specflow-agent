@@ -5,6 +5,7 @@ import json
 
 from sqlalchemy import text
 
+from specflow.business_sql import sql_for
 from specflow.contract_review.common import ReviewError, canonical, digest
 
 
@@ -70,7 +71,7 @@ class ReviewQueries:
         identifier = review["current_report_id"] if current else report_id
         row = self.store.row(
             conn,
-            "SELECT * FROM contract_review_reports WHERE id=:id AND review_id=:review",
+            ("SELECT * FROM contract_review_reports WHERE id=:id AND review_id=:review"),
             id=identifier,
             review=review_id,
         )
@@ -130,10 +131,33 @@ class ReviewQueries:
             rows = (
                 conn.execute(
                     text(
-                        "SELECT r.*,j.status AS job_status,j.error_code FROM contract_reviews r "
-                        "JOIN contract_review_jobs j ON j.id=r.active_job_id "
-                        "WHERE r.project_id=:project AND (r.created_at>:at OR "
-                        "(r.created_at=:at AND r.id>:id)) ORDER BY r.created_at,r.id LIMIT :count"
+                        sql_for(
+                            conn,
+                            (
+                                "SELECT r.*,j.status AS job_status,j.error_code "
+                                "FROM contract_reviews r JOIN "
+                                "contract_review_jobs j ON j.id=r.active_job_id "
+                                "WHERE COALESCE(json_extract(j.body,"
+                                "'$.work_kind'),'review')!='planning' AND "
+                                "r.project_id=:project AND (r.created_at>:at OR "
+                                "(r.created_at=:at AND r.id>:id)) ORDER BY "
+                                "r.created_at,r.id LIMIT :count"
+                            ),
+                            (
+                                "SELECT r.*,j.status AS job_status,j.error_code "
+                                "FROM contract_reviews r JOIN "
+                                "contract_review_jobs j ON j.id=r.active_job_id "
+                                "WHERE COALESCE(CASE WHEN "
+                                "JSON_TYPE(JSON_EXTRACT(j.body,"
+                                "'$.work_kind'))=BINARY 'STRING' THEN "
+                                "JSON_UNQUOTE(JSON_EXTRACT(j.body,"
+                                "'$.work_kind')) END COLLATE utf8mb4_0900_bin,"
+                                "'review')!='planning' AND r.project_id=:project "
+                                "AND (r.created_at>:at OR (r.created_at=:at AND "
+                                "r.id>:id)) ORDER BY r.created_at,r.id LIMIT "
+                                ":count"
+                            ),
+                        )
                     ),
                     {"project": project_id, "at": after_time, "id": after_id, "count": limit + 1},
                 )
@@ -171,14 +195,28 @@ class ReviewQueries:
     def diagnostics(self, conn, job):
         step = self.store.row(
             conn,
-            "SELECT id,step_seq,role,logical_call_id FROM contract_review_steps "
-            "WHERE job_id=:job ORDER BY step_seq DESC LIMIT 1",
+            (
+                "SELECT id,step_seq,role,logical_call_id FROM "
+                "contract_review_steps WHERE job_id=:job ORDER "
+                "BY step_seq DESC LIMIT 1"
+            ),
             job=job["id"],
         )
         call = self.store.row(
             conn,
-            "SELECT id,status,body FROM contract_review_calls WHERE job_id=:job "
-            "ORDER BY rowid DESC LIMIT 1",
+            sql_for(
+                conn,
+                (
+                    "SELECT id,status,body FROM "
+                    "contract_review_calls WHERE job_id=:job ORDER "
+                    "BY rowid DESC LIMIT 1"
+                ),
+                (
+                    "SELECT id,status,body FROM "
+                    "contract_review_calls WHERE job_id=:job ORDER "
+                    "BY record_order DESC LIMIT 1"
+                ),
+            ),
             job=job["id"],
         )
         last = None

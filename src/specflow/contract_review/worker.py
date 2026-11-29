@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+from contextlib import nullcontext
 from datetime import UTC, datetime
 
 from pydantic import ValidationError
@@ -21,6 +22,9 @@ from specflow.contract_review.sources import strict_json
 
 
 class ReviewWorker:
+    def _mysql_kernel(self):
+        return getattr(getattr(self.service.store, "database", None), "mysql_runtime", None)
+
     def __init__(self, service, adapter):
         if getattr(adapter, "execution_mode", None) != "test" and not isinstance(
             adapter, OpenAIReviewAdapter
@@ -51,9 +55,19 @@ class ReviewWorker:
             thread, _, _, _, _ = self.pending
             if thread.ident is not None:
                 thread.join()
-                self._maintain_pending()
+                runtime = self._mysql_kernel()
+                if runtime is not None and not runtime.active:
+                    # Adapter-side independent budget history has already been
+                    # recorded by its wrapper. No late business write is allowed.
+                    self.pending = None
+                else:
+                    self._maintain_pending()
 
         if self.recovery:
+            runtime = self._mysql_kernel()
+            if runtime is not None and not runtime.active:
+                self.recovery = None
+                return
             context, _ = self.recovery
             self.ledger.fail(
                 context, "INTERRUPTED", time.monotonic() - context["started_monotonic"]
@@ -62,6 +76,10 @@ class ReviewWorker:
 
     def _loop(self):
         while not self.stop_event.is_set():
+            runtime = self._mysql_kernel()
+            if runtime is not None and not runtime.active:
+                self.faulted = True
+                return
             context = None
             try:
                 if self.recovery:
@@ -72,12 +90,22 @@ class ReviewWorker:
                     self.recovery = None
                 self._maintain_pending()
                 self.faulted = False
-                if self.pending is None:
+                if self.pending is None and not self.service.business_read_only:
+                    if not self.service.planning.read_only:
+                        # One bounded DB-only drain per physical idle boundary.
+                        # Each materialization rechecks this boot's owner and
+                        # all shared slots inside its own write transaction.
+                        self.service.planning.knowledge.process(ledger=self.ledger)
                     context = self.ledger.claim()
                     if context:
                         self._run_job(context)
                         continue
             except ReviewError as error:
+                if context is not None and context.get("work_kind") == "change":
+                    # ChangeService owns its execution/operation receipts. A lost
+                    # owner or unavailable DB must not be passed to the job ledger.
+                    self.faulted = True
+                    return
                 if error.code not in {
                     "DATABASE_BUSY",
                     "DEPENDENCY_UNAVAILABLE",
@@ -86,14 +114,14 @@ class ReviewWorker:
                 }:
                     self.faulted = True
                     return
-                if context is not None:
+                if context is not None and context.get("work_kind") != "change":
                     self.recovery = (context, "EVIDENCE_PERSISTENCE_FAILED")
                 self.faulted = True
             except Exception:
                 # Publish the stopped dispatch state before the failure commit
                 # becomes visible to concurrent HTTP readers.
                 self.faulted = True
-                if context is not None:
+                if context is not None and context.get("work_kind") != "change":
                     try:
                         elapsed = (
                             time.monotonic() - context["started_monotonic"]
@@ -111,6 +139,9 @@ class ReviewWorker:
 
     def _maintain_pending(self):
         if self.pending is None:
+            return
+        runtime = self._mysql_kernel()
+        if runtime is not None and not runtime.active:
             return
         thread, box, call_id, instance_id, context = self.pending
         if thread.is_alive() or not box.get("finished"):
@@ -142,6 +173,15 @@ class ReviewWorker:
                 evidence="wrapper_thread_exited",
                 remote_outcome=outcome,
             )
+        if context.get("frozen", {}).get("protocol_version") == "planning.s2.v1" and not box.get(
+            "not_entered"
+        ):
+            if failure:
+                self.ledger.record_failure(context, call_id, failure)
+            elif isinstance(result, dict):
+                from specflow.planning.workflow import S2Runner
+
+                S2Runner(self, context).capture(call_id, result)
         with self.service.store.transaction() as conn:
             self.ledger.owner(conn)
             if context.get("work_kind") == "impact":
@@ -163,7 +203,19 @@ class ReviewWorker:
     def perform_io(self, context, call_id, instance_id, operation, timeout, *, kind="model"):
         if self.stop_event.is_set():
             raise ReviewError("INTERRUPTED", "宿主正在关闭。")
+        runtime = self._mysql_kernel()
+        if runtime is not None:
+            try:
+                runtime.assert_external_io_allowed()
+            except Exception as error:
+                raise ReviewError(
+                    getattr(error, "code", "INSTANCE_LOST"),
+                    "数据库实例不可派发。",
+                    503,
+                    retryable=False,
+                ) from None
         box = {"kind": kind}
+        grant = None
         start_gate, aborted = threading.Event(), threading.Event()
 
         def run():
@@ -172,7 +224,8 @@ class ReviewWorker:
                 box.update(not_entered=True, finished=True)
                 return
             try:
-                box["result"] = operation()
+                with runtime.external_io(grant) if runtime is not None else nullcontext():
+                    box["result"] = operation()
             except ProviderFailure as error:
                 box["failure"] = error
             except ReviewError as error:
@@ -195,33 +248,61 @@ class ReviewWorker:
             if self.stop_event.is_set():
                 raise ReviewError("INTERRUPTED", "宿主正在关闭。")
             self.ledger.dispatch_started(context, call_id)
+            if runtime is not None:
+                grant = runtime.issue_dispatch_grant(
+                    call_id, instance_id, discovery=context.get("work_kind") == "impact"
+                )
+                runtime.open_start_gate(grant, start_gate)
         except BaseException as error:
-            start_error = error.code if isinstance(error, ReviewError) else "IO_START_FAILED"
+            start_error = getattr(error, "code", "IO_START_FAILED")
         if start_error:
             aborted.set()
             start_gate.set()
             if thread.ident is not None:
                 thread.join()
             box.update(not_entered=True, finished=True)
-            self.ledger.abort_unstarted(call_id, instance_id)
+            if runtime is None or runtime.active:
+                self.ledger.abort_unstarted(call_id, instance_id)
             self.pending = None
-            raise ReviewError(start_error, "调用在进入 adapter 前终止。")
-        start_gate.set()
-        deadlines = [context["deadline"]]
-        if context.get("child_deadline"):
-            deadlines.append(context["child_deadline"])
-        remaining_scope = min(
-            (
-                datetime.fromisoformat(value.replace("Z", "+00:00")) - datetime.now(UTC)
-            ).total_seconds()
-            for value in deadlines
-        )
-        deadline = time.monotonic() + min(timeout, remaining_scope)
+            raise ReviewError(
+                start_error,
+                "调用在进入 adapter 前终止。",
+                503 if runtime is not None and not runtime.active else 409,
+                retryable=False,
+            )
+        if runtime is None:
+            start_gate.set()
+        remaining_scope = self.remaining_scope_seconds(context)
+        wait_started = time.monotonic()
+        effective_timeout = min(timeout, remaining_scope)
+        deadline = wait_started + effective_timeout
         while thread.is_alive():
+            if runtime is not None and not runtime.active:
+                raise ReviewError(
+                    "INSTANCE_LOST",
+                    "数据库实例已失效，在途调用保留未知状态。",
+                    503,
+                    retryable=False,
+                )
             if self.stop_event.is_set():
                 raise ReviewError("INTERRUPTED", "宿主正在关闭。")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
+                if (
+                    kind == "model"
+                    and context.get("frozen", {}).get("protocol_version") == "planning.s2.v1"
+                ):
+                    self.service.planning.inputs.record_local_wait(
+                        self.ledger,
+                        context,
+                        call_id,
+                        instance_id,
+                        {
+                            "elapsed_seconds": time.monotonic() - wait_started,
+                            "effective_timeout_seconds": max(0.0, effective_timeout),
+                            "local_stages": ["worker_wait_started"],
+                        },
+                    )
                 raise ReviewError("CALL_RESULT_UNKNOWN", "等待超时，本地调用仍未收尾。")
             thread.join(min(0.02, remaining))
         self._maintain_pending()
@@ -229,10 +310,48 @@ class ReviewWorker:
             raise box["failure"]
         return box.get("result")
 
+    @staticmethod
+    def remaining_scope_seconds(context):
+        deadlines = [context["deadline"]]
+        if context.get("child_deadline"):
+            deadlines.append(context["child_deadline"])
+        current = datetime.now(UTC)
+        return min(
+            (datetime.fromisoformat(value.replace("Z", "+00:00")) - current).total_seconds()
+            for value in deadlines
+        )
+
     def model_call(self, context, role, data, material_entries):
         profile = context["frozen"]["execution_profile"]
+        if role in ("analysis", "analyst"):
+            from specflow.planning.runtime_assets import RuntimeAssets
+
+            data = RuntimeAssets.wire(context["frozen"], data)
         if profile["execution_mode"] != self.adapter.execution_mode:
             raise ReviewError("RETRY_PROFILE_UNAVAILABLE", "Adapter 与冻结执行模式不符。")
+        if context.get("work_kind") == "planning" and "provider_binding" in profile:
+            from specflow.planning.trial_guard import GuardedPlanningAdapter
+
+            if not isinstance(self.adapter, GuardedPlanningAdapter):
+                raise ReviewError("PLANNING_GUARDED_ADAPTER_REQUIRED", "规划Provider缺少本轮守卫。")
+            try:
+                self.adapter.check_profile(profile)
+            except ValueError:
+                raise ReviewError("RETRY_PROFILE_UNAVAILABLE", "规划执行身份或政策不符。") from None
+        if (
+            context.get("work_kind") == "planning"
+            and profile["engine_version"] == "planning-engine.s3"
+        ):
+            from specflow.planning.model_protocol import model_protocol
+
+            if profile.get("governance_version") and role in ("analysis", "review"):
+                from specflow.planning.selection import select_context
+
+                data = select_context(data, role, context["frozen"])
+            data = {
+                **data,
+                "model_protocol": model_protocol(data, role, frozen=context["frozen"]),
+            }
         payload = {
             "model": profile["model"],
             "temperature": 0.0,
@@ -256,11 +375,26 @@ class ReviewWorker:
             call_id, instance_id = self.ledger.reserve_call(
                 context, role, payload, material_entries, retry_of=retry_of
             )
-            operation = (
-                (lambda: self.adapter.complete(payload, profile=profile))
-                if isinstance(self.adapter, OpenAIReviewAdapter)
-                else (lambda: self.adapter.complete(payload))
-            )
+
+            def operation():
+                if isinstance(self.adapter, OpenAIReviewAdapter):
+                    remaining = self.remaining_scope_seconds(context)
+                    from specflow.planning.trial_guard import GuardedPlanningAdapter
+
+                    guard = (
+                        self.adapter.call_identity(context, call_id, instance_id)
+                        if isinstance(self.adapter, GuardedPlanningAdapter)
+                        else nullcontext()
+                    )
+                    with (
+                        guard,
+                        self.adapter.request_timeout(
+                            min(profile["model_timeout_seconds"], remaining)
+                        ),
+                    ):
+                        return self.adapter.complete(payload, profile=profile)
+                return self.adapter.complete(payload)
+
             try:
                 result = self.perform_io(
                     context, call_id, instance_id, operation, profile["model_timeout_seconds"]
@@ -375,6 +509,20 @@ class ReviewWorker:
         return value
 
     def _run_job(self, context):
+        if context.get("work_kind") == "change":
+            return self.service.changes.process(context)
+        if context.get("work_kind") == "planning":
+            if context.get("purpose") == "memory_extraction":
+                from specflow.planning.purpose_runner import PurposeRunner
+
+                return PurposeRunner(self, context).run()
+            if context["frozen"].get("protocol_version") == "planning.s2.v1":
+                from specflow.planning.workflow import S2Runner
+
+                return S2Runner(self, context).run()
+            from specflow.planning.runner import PlanningRunner
+
+            return PlanningRunner(self, context).run()
         if context.get("work_kind") == "impact":
             from specflow.contract_review.impact_runner import ImpactRunner
 

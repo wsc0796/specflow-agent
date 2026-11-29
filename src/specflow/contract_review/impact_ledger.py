@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 
+from specflow.business_sql import is_mysql, sql_for
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
 from specflow.contract_review.process_identity import original_process_exited
 
@@ -37,8 +38,8 @@ class ImpactLedger:
             for row in (
                 conn.execute(
                     text(
-                        "SELECT * FROM contract_impact_calls WHERE status "
-                        "IN ('intent_recorded','dispatch_started')"
+                        "SELECT * FROM contract_impact_calls WHERE "
+                        "status IN ('intent_recorded','dispatch_started')"
                     )
                 )
                 .mappings()
@@ -51,9 +52,35 @@ class ImpactLedger:
             terminal = (
                 conn.execute(
                     text(
-                        "SELECT * FROM contract_impact_discoveries "
-                        "WHERE status IN ('failed','interrupted') "
-                        "AND json_extract(body,'$.budget.execution_seconds_reserved')>0"
+                        sql_for(
+                            conn,
+                            (
+                                "SELECT * FROM contract_impact_discoveries WHERE "
+                                "status IN ('failed','interrupted') AND "
+                                "json_extract(body,"
+                                "'$.budget.execution_seconds_reserved')>0"
+                            ),
+                            (
+                                "SELECT * FROM contract_impact_discoveries WHERE "
+                                "status IN ('failed','interrupted') AND CASE "
+                                "WHEN JSON_TYPE(JSON_EXTRACT(body,"
+                                "'$.budget.execution_seconds_reserved')) IN "
+                                "(BINARY 'INTEGER',BINARY 'DOUBLE',BINARY "
+                                "'DECIMAL') THEN "
+                                "CAST(JSON_UNQUOTE(JSON_EXTRACT(body,"
+                                "'$.budget.execution_seconds_reserved')) AS "
+                                "DECIMAL(65,20)) WHEN "
+                                "JSON_TYPE(JSON_EXTRACT(body,"
+                                "'$.budget.execution_seconds_reserved'))=BINARY "
+                                "'BOOLEAN' THEN (JSON_UNQUOTE(JSON_EXTRACT(body,"
+                                "'$.budget.execution_seconds_reserved'))=BINARY "
+                                "'true') WHEN JSON_TYPE(JSON_EXTRACT(body,"
+                                "'$.budget.execution_seconds_reserved'))=BINARY "
+                                "'NULL' OR JSON_TYPE(JSON_EXTRACT(body,"
+                                "'$.budget.execution_seconds_reserved')) IS NULL "
+                                "THEN NULL ELSE 1 END>0"
+                            ),
+                        )
                     )
                 )
                 .mappings()
@@ -93,8 +120,10 @@ class ImpactLedger:
                 return None
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_impact_discoveries "
-                "WHERE status='queued' ORDER BY created_at,id LIMIT 1",
+                (
+                    "SELECT * FROM contract_impact_discoveries WHERE "
+                    "status='queued' ORDER BY created_at,id LIMIT 1"
+                ),
             )
             if row is None:
                 return None
@@ -144,7 +173,7 @@ class ImpactLedger:
         )
         self.store.execute(
             conn,
-            "UPDATE contract_impact_calls SET body=:body,status=:status WHERE id=:id",
+            ("UPDATE contract_impact_calls SET body=:body,status=:status WHERE id=:id"),
             id=row["id"],
             body=raw,
             status=status or row["status"],
@@ -213,7 +242,11 @@ class ImpactLedger:
             self.service.charge(conn, row["id"], len(canonical(call).encode()))
             self.store.execute(
                 conn,
-                "INSERT INTO contract_impact_calls VALUES (:id,:discovery,'intent_recorded',:body)",
+                (
+                    "INSERT INTO contract_impact_calls (id,"
+                    "discovery_id,status,body) VALUES (:id,"
+                    ":discovery,'intent_recorded',:body)"
+                ),
                 id=call_id,
                 discovery=row["id"],
                 body=canonical(call),
@@ -222,9 +255,13 @@ class ImpactLedger:
             self.service.put(conn, row, body)
             updated = self.store.execute(
                 conn,
-                "UPDATE contract_review_runtime SET "
-                "slot_discovery_call_id=:call,slot_execution_instance_id=:instance WHERE id=1 "
-                "AND slot_call_id IS NULL AND slot_discovery_call_id IS NULL",
+                (
+                    "UPDATE contract_review_runtime SET "
+                    "slot_discovery_call_id=:call,"
+                    "slot_execution_instance_id=:instance WHERE id=1 "
+                    "AND slot_call_id IS NULL AND "
+                    "slot_discovery_call_id IS NULL"
+                ),
                 call=call_id,
                 instance=instance,
             )
@@ -244,7 +281,7 @@ class ImpactLedger:
             self.fence(conn, context)
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_impact_calls WHERE id=:id AND discovery_id=:discovery",
+                ("SELECT * FROM contract_impact_calls WHERE id=:id AND discovery_id=:discovery"),
                 id=call_id,
                 discovery=context["discovery_id"],
             )
@@ -319,9 +356,13 @@ class ImpactLedger:
             ):
                 self.store.execute(
                     conn,
-                    "UPDATE contract_review_runtime SET "
-                    "slot_discovery_call_id=NULL,slot_execution_instance_id=NULL WHERE id=1 "
-                    "AND slot_discovery_call_id=:call AND slot_execution_instance_id=:instance",
+                    (
+                        "UPDATE contract_review_runtime SET "
+                        "slot_discovery_call_id=NULL,"
+                        "slot_execution_instance_id=NULL WHERE id=1 AND "
+                        "slot_discovery_call_id=:call AND "
+                        "slot_execution_instance_id=:instance"
+                    ),
                     call=call_id,
                     instance=instance_id,
                 )
@@ -370,7 +411,7 @@ class ImpactLedger:
             self.fence(conn, context)
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_impact_calls WHERE id=:id AND discovery_id=:discovery",
+                ("SELECT * FROM contract_impact_calls WHERE id=:id AND discovery_id=:discovery"),
                 id=call_id,
                 discovery=context["discovery_id"],
             )
@@ -393,7 +434,7 @@ class ImpactLedger:
             self.fence(conn, context)
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_impact_calls WHERE id=:id AND discovery_id=:discovery",
+                ("SELECT * FROM contract_impact_calls WHERE id=:id AND discovery_id=:discovery"),
                 id=call_id,
                 discovery=context["discovery_id"],
             )
@@ -448,8 +489,8 @@ class ImpactLedger:
             for call in (
                 conn.execute(
                     text(
-                        "SELECT * FROM contract_impact_calls "
-                        "WHERE discovery_id=:id AND status IN "
+                        "SELECT * FROM contract_impact_calls WHERE "
+                        "discovery_id=:id AND status IN "
                         "('intent_recorded','dispatch_started')"
                     ),
                     dict(id=row["id"]),
@@ -465,6 +506,7 @@ class ImpactLedger:
 
     def reconcile_dead_process(self):
         with self.store.read() as conn:
+            mysql_backend = is_mysql(conn)
             runtime = self.owner(conn)
             call = self.store.row(
                 conn,
@@ -473,7 +515,13 @@ class ImpactLedger:
             )
         if call:
             body = json.loads(call["body"])
-            if original_process_exited(body["process"]):
+            if mysql_backend:
+                from specflow.contract_review.process_identity import same_host_process_exited
+
+                proven_exit = same_host_process_exited(body["process"])
+            else:
+                proven_exit = original_process_exited(body["process"])
+            if proven_exit:
                 self.settle_call(
                     call["id"],
                     body["execution_instance_id"],

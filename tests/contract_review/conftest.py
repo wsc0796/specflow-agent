@@ -3,6 +3,7 @@
 import copy
 import json
 import os
+import shutil
 import subprocess
 import threading
 from contextlib import contextmanager
@@ -34,10 +35,7 @@ def test_profile():
     return copy.deepcopy(TEST_PROFILE)
 
 
-@pytest.fixture
-def git_repo(tmp_path):
-    root = tmp_path / "source"
-    root.mkdir()
+def _fixture_git(root):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(
         GIT_CONFIG_GLOBAL=os.devnull,
@@ -69,6 +67,13 @@ def git_repo(tmp_path):
         )
         return result.stdout.decode("utf-8").strip()
 
+    return git
+
+
+@pytest.fixture(scope="session")
+def _git_repo_seed(tmp_path_factory):
+    root = tmp_path_factory.mktemp("contract-review-git-seed")
+    git = _fixture_git(root)
     git("init", "-q")
     cases = json.loads((MATERIAL_ROOT / "cases.json").read_text(encoding="utf-8"))
     case = copy.deepcopy(next(item for item in cases if item["case_id"] == "CR02-F01"))
@@ -87,7 +92,16 @@ def git_repo(tmp_path):
             "groups": [{"role": item["role"], "paths": [item["path"]]} for item in case["sources"]],
         },
     )
-    return root, git, request
+    return root, request
+
+
+@pytest.fixture
+def git_repo(tmp_path, _git_repo_seed):
+    seed, request = _git_repo_seed
+    root = tmp_path / "source"
+    # Copy the object database too: tests may commit, replace or remove Git objects.
+    shutil.copytree(seed, root)
+    return root, _fixture_git(root), copy.deepcopy(request)
 
 
 @pytest.fixture

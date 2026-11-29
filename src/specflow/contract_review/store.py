@@ -7,8 +7,13 @@ from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
+from specflow.changes.store import CHANGE_DDL
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
 from specflow.contract_review.impact_store import IMPACT_DDL
+from specflow.database_connections import require_sqlite_business_backend
+from specflow.planning.change_capacity import CHANGE_CAPACITY_DDL
+from specflow.planning.governance_store import GOVERNANCE_DDL
+from specflow.planning.store import PLANNING_DDL, S2_DDL, S3_DDL
 
 DDL = (
     "CREATE TABLE contract_review_schema_migrations "
@@ -131,11 +136,20 @@ MIGRATIONS = (
     (5, DECISION_DDL),
     (6, IMPACT_DDL),
     (7, REPLAY_DDL),
+    (8, PLANNING_DDL),
+    (9, S2_DDL),
+    (10, S3_DDL),
+    (11, GOVERNANCE_DDL + CHANGE_DDL),
+    (12, CHANGE_CAPACITY_DDL),
 )
 
 
 class ReviewStore:
     def __init__(self, database, *, snapshot_capacity=1024**3, record_capacity=1024**3):
+        if getattr(database, "is_mysql", False):
+            database._require_runtime()
+        else:
+            require_sqlite_business_backend(database.engine.url)
         self.database = database
         self.snapshot_capacity = snapshot_capacity
         self.record_capacity = record_capacity
@@ -143,6 +157,10 @@ class ReviewStore:
 
     @contextmanager
     def transaction(self):
+        if self.database.is_mysql:
+            with self.database.write_connection() as connection:
+                yield connection
+            return
         with self.database.engine.connect() as conn:
             try:
                 conn.exec_driver_sql("BEGIN IMMEDIATE")
@@ -160,6 +178,10 @@ class ReviewStore:
 
     @contextmanager
     def read(self):
+        if self.database.is_mysql:
+            with self.database.read_connection() as connection:
+                yield connection
+            return
         with self.database.engine.connect() as conn:
             conn.exec_driver_sql("BEGIN")
             try:
@@ -168,6 +190,9 @@ class ReviewStore:
                 conn.rollback()
 
     def migrate(self):
+        if self.database.is_mysql:
+            self.database._require_runtime()
+            return
         with self.transaction() as conn:
             exists = conn.exec_driver_sql(
                 "SELECT name FROM sqlite_master WHERE type='table' "
@@ -217,7 +242,15 @@ class ReviewStore:
 
     @staticmethod
     def row(conn, statement: str, **params):
-        return conn.execute(text(statement), params).mappings().first()
+        from specflow.mysql_rows import first_mapping
+
+        return first_mapping(conn, conn.execute(text(statement), params), statement)
+
+    @staticmethod
+    def rows(conn, statement: str, **params):
+        from specflow.mysql_rows import all_mappings
+
+        return all_mappings(conn, conn.execute(text(statement), params), statement)
 
     @staticmethod
     def execute(conn, statement: str, **params):

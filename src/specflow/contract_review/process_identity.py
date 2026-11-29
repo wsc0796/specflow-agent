@@ -1,8 +1,35 @@
 """Windows process-instance evidence for the synchronous in-process adapter."""
 
 import ctypes
+import hashlib
 import os
 from ctypes import wintypes
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def current_host_identity():
+    """A local OS identity fingerprint; no hostname/PID guess across hosts."""
+    if os.name != "nt":
+        return None
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
+            value, _ = winreg.QueryValueEx(key, "MachineGuid")
+        if not isinstance(value, str) or not value:
+            return None
+        return "windows-host:" + hashlib.sha256(value.encode("utf-8")).hexdigest()
+    except OSError:
+        return None
+
+
+def same_host_process_exited(instance):
+    """Missing/foreign host identity is not evidence that shared I/O stopped."""
+    local = current_host_identity()
+    if not isinstance(instance, dict) or not local or instance.get("host_id") != local:
+        return False
+    return original_process_exited(instance)
 
 
 def _kernel():
@@ -21,7 +48,12 @@ def current_process_identity():
     if os.name != "nt":
         # This build does not claim verified cross-restart process evidence on
         # another platform. Current-thread completion is still observable.
-        return {"pid": os.getpid(), "creation_time": None, "platform": os.name}
+        return {
+            "pid": os.getpid(),
+            "creation_time": None,
+            "platform": os.name,
+            "host_id": current_host_identity(),
+        }
     kernel = _kernel()
     handle = kernel.OpenProcess(0x1000 | 0x00100000, False, os.getpid())
     if not handle:
@@ -31,7 +63,12 @@ def current_process_identity():
         if not kernel.GetProcessTimes(handle, *[ctypes.byref(value) for value in times]):
             raise RuntimeError("Cannot read Windows process creation identity")
         created = (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
-        return {"pid": os.getpid(), "creation_time": created, "platform": "nt"}
+        return {
+            "pid": os.getpid(),
+            "creation_time": created,
+            "platform": "nt",
+            "host_id": current_host_identity(),
+        }
     finally:
         kernel.CloseHandle(handle)
 

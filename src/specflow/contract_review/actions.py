@@ -87,6 +87,18 @@ PARENT_ACTION = TypeAdapter(
     Annotated[ToolAction | ParentSubmit | DelegateAction, Field(discriminator="action")]
 )
 CHILD_ACTION = TypeAdapter(Annotated[ChildTool | ChildSubmit, Field(discriminator="action")])
+NO_DELEGATION_PARENT_ACTION = TypeAdapter(
+    Annotated[ToolAction | ParentSubmit, Field(discriminator="action")]
+)
+
+
+def parent_action_schema(delegation):
+    if delegation:
+        return PARENT_ACTION.json_schema()
+    schema = NO_DELEGATION_PARENT_ACTION.json_schema()
+    for name in ("ToolAction", "ParentSubmit"):
+        schema["$defs"][name]["properties"].pop("child_result_reviews", None)
+    return schema
 
 
 def parse_action(raw, *, child=False, delegation=False):

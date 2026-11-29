@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 
+from specflow.business_sql import insert_full_value, sql_for
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
 from specflow.contract_review.execution import ExecutionLedger
 
@@ -15,7 +16,12 @@ class DynamicLedger(ExecutionLedger):
         if context.get("child_id"):
             child = self.store.row(
                 conn,
-                "SELECT * FROM contract_review_child_tasks WHERE id=:id AND job_id=:job",
+                (
+                    "SELECT `id`,`job_id`,`parent_call_id`,"
+                    "`result_ref`,`status`,`body`,`latest_review` "
+                    "FROM contract_review_child_tasks WHERE id=:id "
+                    "AND job_id=:job"
+                ),
                 id=context["child_id"],
                 job=context["job_id"],
             )
@@ -31,8 +37,11 @@ class DynamicLedger(ExecutionLedger):
         super().start()
         with self.store.transaction() as conn:
             self.owner(conn)
-            conn.exec_driver_sql(
-                "UPDATE contract_review_child_tasks SET status='interrupted' WHERE status='running'"
+            conn.execute(
+                text(
+                    "UPDATE contract_review_child_tasks SET "
+                    "status='interrupted' WHERE status='running'"
+                )
             )
 
     def reserve_call(
@@ -80,7 +89,12 @@ class DynamicLedger(ExecutionLedger):
             if retry_of:
                 prior = self.store.row(
                     conn,
-                    "SELECT * FROM contract_review_calls WHERE id=:id AND job_id=:job",
+                    (
+                        "SELECT `id`,`job_id`,`step_id`,"
+                        "`physical_retry_no`,`status`,`body`,`version` "
+                        "FROM contract_review_calls WHERE id=:id AND "
+                        "job_id=:job"
+                    ),
                     id=retry_of,
                     job=context["job_id"],
                 )
@@ -101,7 +115,7 @@ class DynamicLedger(ExecutionLedger):
                 sequence = (
                     self.store.row(
                         conn,
-                        "SELECT count(*) AS n FROM contract_review_steps WHERE job_id=:job",
+                        ("SELECT count(*) AS n FROM contract_review_steps WHERE job_id=:job"),
                         job=context["job_id"],
                     )["n"]
                     + 1
@@ -118,8 +132,11 @@ class DynamicLedger(ExecutionLedger):
                 )
                 self.store.execute(
                     conn,
-                    "INSERT INTO contract_review_steps (id,job_id,step_seq,role,logical_call_id) "
-                    "VALUES (:id,:job,:seq,:role,:logical)",
+                    (
+                        "INSERT INTO contract_review_steps (id,job_id,"
+                        "step_seq,role,logical_call_id) VALUES (:id,:job,"
+                        ":seq,:role,:logical)"
+                    ),
                     id=step_id,
                     job=context["job_id"],
                     seq=sequence,
@@ -169,8 +186,12 @@ class DynamicLedger(ExecutionLedger):
             self.store.reserve_records(conn, len(canonical(body).encode()), context["job_id"])
             self.store.execute(
                 conn,
-                "INSERT INTO contract_review_calls VALUES (:id,:job,:step,:retry,'intent_reco"
-                "rded',:body,1)",
+                (
+                    "INSERT INTO contract_review_calls (id,job_id,"
+                    "step_id,physical_retry_no,status,body,version) "
+                    "VALUES (:id,:job,:step,:retry,'intent_recorded',"
+                    ":body,1)"
+                ),
                 id=call_id,
                 job=context["job_id"],
                 step=step_id,
@@ -198,7 +219,11 @@ class DynamicLedger(ExecutionLedger):
                 )
             self.store.execute(
                 conn,
-                "INSERT INTO contract_review_budget_entries VALUES (:id,:review,:job,:call,:body)",
+                (
+                    "INSERT INTO contract_review_budget_entries (id,"
+                    "review_id,job_id,call_id,body) VALUES (:id,"
+                    ":review,:job,:call,:body)"
+                ),
                 id=call_id + ":reserve",
                 review=context["review_id"],
                 job=context["job_id"],
@@ -209,8 +234,11 @@ class DynamicLedger(ExecutionLedger):
             )
             self.store.execute(
                 conn,
-                "UPDATE contract_review_runtime SET slot_call_id=:call,slot_execution_instanc"
-                "e_id=:instance WHERE id=1",
+                (
+                    "UPDATE contract_review_runtime SET "
+                    "slot_call_id=:call,"
+                    "slot_execution_instance_id=:instance WHERE id=1"
+                ),
                 call=call_id,
                 instance=instance_id,
             )
@@ -244,7 +272,7 @@ class DynamicLedger(ExecutionLedger):
             self.fence(conn, context)
             row = self.store.row(
                 conn,
-                "SELECT body FROM contract_review_calls WHERE id=:id AND job_id=:job",
+                ("SELECT body FROM contract_review_calls WHERE id=:id AND job_id=:job"),
                 id=call_id,
                 job=context["job_id"],
             )
@@ -252,8 +280,10 @@ class DynamicLedger(ExecutionLedger):
             body["failure"] = {"code": failure.code, "retryable": failure.retryable}
             self.store.execute(
                 conn,
-                "UPDATE contract_review_calls SET status=:status,body=:body,version=version+1"
-                " WHERE id=:id",
+                (
+                    "UPDATE contract_review_calls SET status=:status,"
+                    "body=:body,version=version+1 WHERE id=:id"
+                ),
                 id=call_id,
                 status="UNKNOWN" if failure.remote_outcome == "unknown" else "failed",
                 body=canonical(body),
@@ -282,7 +312,11 @@ class DynamicLedger(ExecutionLedger):
             self.store.reserve_records(conn, len(canonical(raw).encode()), context["job_id"])
             self.store.execute(
                 conn,
-                "INSERT INTO contract_review_actions VALUES (:id,:job,:call,'proposed',:body)",
+                (
+                    "INSERT INTO contract_review_actions (id,job_id,"
+                    "call_id,status,body) VALUES (:id,:job,:call,"
+                    "'proposed',:body)"
+                ),
                 id=route_id,
                 job=context["job_id"],
                 call=call_id,
@@ -340,8 +374,11 @@ class DynamicLedger(ExecutionLedger):
                         )
                     self.store.execute(
                         conn,
-                        "INSERT INTO contract_review_budget_entries VALUES (:id,:review,:job,"
-                        ":call,:body)",
+                        (
+                            "INSERT INTO contract_review_budget_entries (id,"
+                            "review_id,job_id,call_id,body) VALUES (:id,"
+                            ":review,:job,:call,:body)"
+                        ),
                         id=route_id,
                         review=context["review_id"],
                         job=context["job_id"],
@@ -351,7 +388,7 @@ class DynamicLedger(ExecutionLedger):
             if blocked:
                 self.store.execute(
                     conn,
-                    "UPDATE contract_review_actions SET status='rejected' WHERE id=:id",
+                    ("UPDATE contract_review_actions SET status='rejected' WHERE id=:id"),
                     id=route_id,
                 )
                 self.store.event(
@@ -377,7 +414,10 @@ class DynamicLedger(ExecutionLedger):
             self.fence(conn, context)
             self.store.execute(
                 conn,
-                "UPDATE contract_review_actions SET status='rejected' WHERE id=:id AND job_id=:job",
+                (
+                    "UPDATE contract_review_actions SET "
+                    "status='rejected' WHERE id=:id AND job_id=:job"
+                ),
                 id=route_id,
                 job=context["job_id"],
             )
@@ -396,7 +436,23 @@ class DynamicLedger(ExecutionLedger):
     def child_rows(self, conn, context):
         return list(
             conn.execute(
-                text("SELECT * FROM contract_review_child_tasks WHERE job_id=:job ORDER BY rowid"),
+                text(
+                    sql_for(
+                        conn,
+                        (
+                            "SELECT `id`,`job_id`,`parent_call_id`,"
+                            "`result_ref`,`status`,`body`,`latest_review` "
+                            "FROM contract_review_child_tasks WHERE "
+                            "job_id=:job ORDER BY rowid"
+                        ),
+                        (
+                            "SELECT `id`,`job_id`,`parent_call_id`,"
+                            "`result_ref`,`status`,`body`,`latest_review` "
+                            "FROM contract_review_child_tasks WHERE "
+                            "job_id=:job ORDER BY record_order"
+                        ),
+                    )
+                ),
                 {"job": context["job_id"]},
             )
             .mappings()
@@ -462,7 +518,12 @@ class DynamicLedger(ExecutionLedger):
             self.fence(conn, context)
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_review_calls WHERE id=:id AND job_id=:job",
+                (
+                    "SELECT `id`,`job_id`,`step_id`,"
+                    "`physical_retry_no`,`status`,`body`,`version` "
+                    "FROM contract_review_calls WHERE id=:id AND "
+                    "job_id=:job"
+                ),
                 id=call_id,
                 job=context["job_id"],
             )
@@ -483,14 +544,20 @@ class DynamicLedger(ExecutionLedger):
             )
             self.store.execute(
                 conn,
-                "UPDATE contract_review_calls SET status='accepted',body=:body,version=versio"
-                "n+1 WHERE id=:id",
+                (
+                    "UPDATE contract_review_calls SET "
+                    "status='accepted',body=:body,version=version+1 "
+                    "WHERE id=:id"
+                ),
                 id=call_id,
                 body=canonical(body),
             )
             self.store.execute(
                 conn,
-                "UPDATE contract_review_actions SET status='accepted' WHERE id=:id AND job_id=:job",
+                (
+                    "UPDATE contract_review_actions SET "
+                    "status='accepted' WHERE id=:id AND job_id=:job"
+                ),
                 id=route_id,
                 job=context["job_id"],
             )
@@ -517,8 +584,12 @@ class DynamicLedger(ExecutionLedger):
             for review in reviews:
                 self.store.execute(
                     conn,
-                    "UPDATE contract_review_child_tasks SET latest_review=:body "
-                    "WHERE job_id=:job AND result_ref=:ref AND status IN ('accepted','failed')",
+                    (
+                        "UPDATE contract_review_child_tasks SET "
+                        "latest_review=:body WHERE job_id=:job AND "
+                        "result_ref=:ref AND status IN ('accepted',"
+                        "'failed')"
+                    ),
                     body=canonical(review),
                     job=context["job_id"],
                     ref=review["child_result_ref"],
@@ -569,7 +640,11 @@ class DynamicLedger(ExecutionLedger):
             )
             self.store.execute(
                 conn,
-                "INSERT INTO contract_review_budget_entries VALUES (:id,:review,:job,NULL,:body)",
+                (
+                    "INSERT INTO contract_review_budget_entries (id,"
+                    "review_id,job_id,call_id,body) VALUES (:id,"
+                    ":review,:job,NULL,:body)"
+                ),
                 id=identity("tool_charge"),
                 review=context["review_id"],
                 job=context["job_id"],
@@ -610,15 +685,19 @@ class DynamicLedger(ExecutionLedger):
                 "result": None,
             }
             self.store.reserve_records(conn, len(canonical(body).encode()), context["job_id"])
-            self.store.execute(
+            insert_full_value(
                 conn,
-                "INSERT INTO contract_review_child_tasks VALUES (:id,:job,:parent,:ref,'runni"
-                "ng',:body,NULL)",
-                id=child_id,
-                job=context["job_id"],
-                parent=call_id,
-                ref=result_ref,
-                body=canonical(body),
+                "contract_review_child_tasks",
+                {
+                    "id": child_id,
+                    "job_id": context["job_id"],
+                    "parent_call_id": call_id,
+                    "result_ref": result_ref,
+                    "status": "running",
+                    "body": canonical(body),
+                    "latest_review": None,
+                },
+                execute=self.store.execute,
             )
             self.store.event(
                 conn,
@@ -638,7 +717,12 @@ class DynamicLedger(ExecutionLedger):
             self.fence(conn, root)
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_review_child_tasks WHERE id=:id AND job_id=:job",
+                (
+                    "SELECT `id`,`job_id`,`parent_call_id`,"
+                    "`result_ref`,`status`,`body`,`latest_review` "
+                    "FROM contract_review_child_tasks WHERE id=:id "
+                    "AND job_id=:job"
+                ),
                 id=child_id,
                 job=context["job_id"],
             )
@@ -660,7 +744,7 @@ class DynamicLedger(ExecutionLedger):
             )
             self.store.execute(
                 conn,
-                "UPDATE contract_review_child_tasks SET status=:status,body=:body WHERE id=:id",
+                ("UPDATE contract_review_child_tasks SET status=:status,body=:body WHERE id=:id"),
                 id=child_id,
                 status="failed" if failed else "accepted",
                 body=canonical(body),
@@ -687,8 +771,11 @@ class DynamicLedger(ExecutionLedger):
             self.owner(conn)
             self.store.execute(
                 conn,
-                "UPDATE contract_review_child_tasks SET status=:status "
-                "WHERE job_id=:job AND status='running'",
+                (
+                    "UPDATE contract_review_child_tasks SET "
+                    "status=:status WHERE job_id=:job AND "
+                    "status='running'"
+                ),
                 job=context["job_id"],
                 status="interrupted" if code == "INTERRUPTED" else "failed",
             )

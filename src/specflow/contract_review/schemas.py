@@ -114,6 +114,18 @@ class Check(StrictModel):
     rule_selectors: Annotated[list[RuleSelector], Field(max_length=20)] = Field(
         default_factory=list
     )
+    required_source_selectors: (
+        Annotated[list[RuleSelector], Field(min_length=1, max_length=20)] | None
+    ) = None
+
+    @field_validator("required_source_selectors")
+    @classmethod
+    def unique_required_sources(cls, values):
+        if values is not None:
+            keys = [(item.path, item.selector.model_dump_json()) for item in values]
+            if len(set(keys)) != len(keys):
+                raise ValueError("Duplicate required source selector")
+        return values
 
 
 class Target(StrictModel):

@@ -315,10 +315,44 @@ def counted_http_block():
 
 
 @pytest.fixture(scope="module")
-def scenarios(tmp_path_factory, counted_http_block):
+def r03_scenario(tmp_path_factory, counted_http_block):
+    return run(tmp_path_factory.mktemp("b2"), "CR02-R03")
+
+
+@pytest.fixture(scope="module")
+def r02_scenario(tmp_path_factory, counted_http_block):
+    return run(tmp_path_factory.mktemp("b2"), "CR02-R02")
+
+
+@pytest.fixture(scope="module")
+def h03_scenario(tmp_path_factory, counted_http_block):
+    return run(tmp_path_factory.mktemp("b2"), "CR02-H03")
+
+
+@pytest.fixture(scope="module")
+def demo_scenario(tmp_path_factory, counted_http_block):
+    return run(tmp_path_factory.mktemp("b2"), prep.DEMO)
+
+
+@pytest.fixture(scope="module")
+def r04_scenario(tmp_path_factory, counted_http_block):
+    return run(tmp_path_factory.mktemp("b2"), "CR02-R04")
+
+
+@pytest.fixture(scope="module")
+def r05_scenario(tmp_path_factory, counted_http_block):
+    return run(tmp_path_factory.mktemp("b2"), "CR02-R05")
+
+
+@pytest.fixture(scope="module")
+def scenarios(r03_scenario, r02_scenario, h03_scenario, demo_scenario, r04_scenario, r05_scenario):
     return {
-        scenario: run(tmp_path_factory.mktemp("b2"), scenario)
-        for scenario in ("CR02-R03", "CR02-R02", "CR02-H03", prep.DEMO, "CR02-R04", "CR02-R05")
+        "CR02-R03": r03_scenario,
+        "CR02-R02": r02_scenario,
+        "CR02-H03": h03_scenario,
+        prep.DEMO: demo_scenario,
+        "CR02-R04": r04_scenario,
+        "CR02-R05": r05_scenario,
     }
 
 
@@ -341,8 +375,8 @@ def test_tool_projection_reproduces_b1_gap_without_losing_tool_body(tmp_path):
         assert all(e["event_id"] in evidence.data["request_projections"] for e in tools)
 
 
-def test_r03_reuses_confirmed_rule_without_reapproval(scenarios):
-    evidence, adapter, frozen, _ = scenarios["CR02-R03"]
+def test_r03_reuses_confirmed_rule_without_reapproval(r03_scenario):
+    evidence, adapter, frozen, _ = r03_scenario
     assert set(evidence.data["phases"]) == {"A", "B"}
     assert len(evidence.data["publications"]) == 1
     assert len({s["review_id"] for s in evidence.data["phases"].values()}) == 2
@@ -364,8 +398,8 @@ def test_r03_reuses_confirmed_rule_without_reapproval(scenarios):
     assert len(adapter.requests) == 8
 
 
-def test_r02_reports_mutually_exclusive_rules_before_answer(scenarios):
-    evidence, _, frozen, _ = scenarios["CR02-R02"]
+def test_r02_reports_mutually_exclusive_rules_before_answer(r02_scenario):
+    evidence, _, frozen, _ = r02_scenario
     state = evidence.data["phases"]["A0"]
     assert state["status"] == "awaiting_decision"
     records = project_adoptions(frozen[state["current_input_revision_id"]])
@@ -395,8 +429,8 @@ def test_r02_reports_mutually_exclusive_rules_before_answer(scenarios):
     assert not [m for m in evidence.data["mutations"] if "answers" in m["body"]]
 
 
-def test_h03_local_answer_is_absent_from_review_b(scenarios):
-    evidence, adapter, frozen, _ = scenarios["CR02-H03"]
+def test_h03_local_answer_is_absent_from_review_b(h03_scenario):
+    evidence, adapter, frozen, _ = h03_scenario
     check_isolation(evidence, adapter, frozen)
     assert evidence.data["phases"]["B"]["status"] == "awaiting_decision"
 
@@ -442,8 +476,8 @@ def check_isolation(evidence, adapter, frozen):
     assert evidence.data["semantic_verdict"] == "NOT_RUN"
 
 
-def test_abc_demo_keeps_local_answer_and_formal_update_separate(scenarios):
-    evidence, _, frozen, _ = scenarios[prep.DEMO]
+def test_abc_demo_keeps_local_answer_and_formal_update_separate(demo_scenario):
+    evidence, _, frozen, _ = demo_scenario
     assert evidence.data["case_id"] is None and not evidence.data["aggregate_include"]
     assert set(evidence.data["phases"]) == {"A0", "A1", "B", "C"}
     for phase in ("A0", "A1", "B"):
@@ -482,8 +516,8 @@ def test_abc_demo_keeps_local_answer_and_formal_update_separate(scenarios):
     assert len(evidence.data["reports"]) == 4
 
 
-def test_r04_replaces_only_cancel_and_preserves_old_view(scenarios):
-    evidence, _, frozen, _ = scenarios["CR02-R04"]
+def test_r04_replaces_only_cancel_and_preserves_old_view(r04_scenario):
+    evidence, _, frozen, _ = r04_scenario
     old, new = (evidence.data["phases"][p] for p in ("A_old", "B_new"))
     assert old["adopted_ruleset_version"] == 1 and new["adopted_ruleset_version"] == 2
     nf = frozen[new["current_input_revision_id"]]
@@ -516,8 +550,8 @@ def test_r04_replaces_only_cancel_and_preserves_old_view(scenarios):
     assert all(v["complete"] for v in evidence.data["ruleset_views"].values())
 
 
-def test_r05_withdrawal_leaves_cancel_unknown_and_create_effective(scenarios):
-    evidence, _, frozen, prepared = scenarios["CR02-R05"]
+def test_r05_withdrawal_leaves_cancel_unknown_and_create_effective(r05_scenario):
+    evidence, _, frozen, prepared = r05_scenario
     state = evidence.data["phases"]["B_new"]
     nf = frozen[state["current_input_revision_id"]]
     cancel = [t for t in nf["target_manifest"] if t["endpoint"]["path"].endswith("/cancel")][0]
@@ -884,8 +918,8 @@ def test_clean_b_can_guess_wrong_without_being_classified_as_leakage(tmp_path):
     assert evidence.data["semantic_verdict"] == "NOT_RUN"
 
 
-def test_consistent_joint_omission_still_fails_completeness(scenarios):
-    evidence, adapter, frozen, prepared = scenarios["CR02-R03"]
+def test_consistent_joint_omission_still_fails_completeness(r03_scenario):
+    evidence, adapter, frozen, prepared = r03_scenario
     damaged = SimpleNamespace(data=copy.deepcopy(evidence.data))
     delivered = SimpleNamespace(requests=copy.deepcopy(adapter.requests), outputs=adapter.outputs)
     wire = delivered.requests[-1]

@@ -6,7 +6,8 @@ import json
 import pytest
 from sqlalchemy import text
 
-from specflow.contract_review.common import ReviewError
+from specflow.contract_review.common import ReviewError, digest
+from specflow.contract_review.schemas import Check, CreateReview
 from specflow.contract_review.service import ReviewService
 
 URL = "/api/v1/contract-reviews"
@@ -127,3 +128,144 @@ def test_profile_does_not_accept_or_echo_credentials_or_unselected_options(revie
     profile["options"]["write"] = True
     with pytest.raises(RuntimeError):
         ReviewService(domain.store, domain.snapshot_reader, profiles)
+
+
+def test_required_sources_freeze_implementation_without_rule_authority(review_client):
+    client, domain, body = review_client
+    required = [{"path": "src/api.py", "selector": {"kind": "full"}}]
+    body["targets"][0]["checks"][0]["required_source_selectors"] = required
+    response = create(client, body)
+    assert response.status_code == 202, response.text
+    accepted = response.json()
+    with domain.store.read() as conn:
+        frozen = domain.verifications.input(
+            conn, accepted["review_id"], accepted["input_revision_id"]
+        )
+    refs = frozen["check_manifest"][0]["required_source_refs"]
+    assert len(refs) == 1 and refs[0]["selector"] == {"kind": "full"}
+    with domain.store.read() as conn:
+        snapshot = json.loads(
+            domain.store.row(
+                conn,
+                "SELECT manifest FROM contract_review_snapshots WHERE id=:id",
+                id=frozen["snapshot_id"],
+            )["manifest"]
+        )
+    implementation = next(source for source in snapshot["files"] if source["path"] == "src/api.py")
+    assert refs[0]["source_id"] == implementation["source_id"]
+    assert implementation["roles"] == ["implementation"]
+    assert all(
+        record["body_ref"]["source_id"] != implementation["source_id"]
+        for record in frozen["adoption_records"]
+    )
+    assert "required_source_refs" not in frozen["check_manifest"][1]
+    assert frozen["original_request"] == body
+    assert create(client, body).json() == accepted
+    body["targets"][0]["checks"][0]["required_source_selectors"][0]["path"] = "docs/api.md"
+    assert create(client, body).json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        [],
+        [{"path": "src/api.py", "selector": {"kind": "full"}}] * 2,
+        [
+            {"path": "src/api.py", "selector": {"kind": "lines", "start_line": n, "end_line": n}}
+            for n in range(1, 22)
+        ],
+        [{"path": "../api.py", "selector": {"kind": "full"}}],
+        [{"path": "src/api.py", "selector": {"kind": "lines", "start_line": 3, "end_line": 1}}],
+    ],
+)
+def test_required_source_selector_rejects_invalid_explicit_values(review_client, value):
+    with pytest.raises(ValueError):
+        Check.model_validate(
+            {"key": "c", "behavior": "核对正文", "required_source_selectors": value}
+        )
+    client, domain, body = review_client
+    body["targets"][0]["checks"][0]["required_source_selectors"] = value
+    assert create(client, body).status_code == 422
+    with domain.store.read() as conn:
+        assert conn.execute(text("SELECT count(*) FROM contract_reviews")).scalar_one() == 0
+
+
+def test_required_source_must_be_selected_even_if_present_in_commit(review_client):
+    client, domain, body = review_client
+    body["source"]["groups"] = [
+        group for group in body["source"]["groups"] if group["role"] != "implementation"
+    ]
+    body["targets"][0]["checks"][0]["required_source_selectors"] = [
+        {"path": "src/api.py", "selector": {"kind": "full"}}
+    ]
+    assert create(client, body).status_code == 422
+    with domain.store.read() as conn:
+        for table in (
+            "contract_reviews",
+            "contract_review_snapshots",
+            "contract_review_source_blobs",
+            "contract_review_idempotency",
+        ):
+            assert conn.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+
+
+def test_required_source_selector_bound_and_legacy_canonical_payload(review_client):
+    client, domain, body = review_client
+    raw = {"key": "c", "behavior": "核对正文"}
+    assert Check.model_validate(raw).required_source_selectors is None
+    assert Check.model_validate(raw).model_dump(exclude_none=True) == {**raw, "rule_selectors": []}
+    values = [
+        {"path": "src/api.py", "selector": {"kind": "lines", "start_line": n, "end_line": n}}
+        for n in range(1, 21)
+    ]
+    assert (
+        len(
+            Check.model_validate(
+                {**raw, "required_source_selectors": values}
+            ).required_source_selectors
+        )
+        == 20
+    )
+    expected = copy.deepcopy(body)
+    for target in expected["targets"]:
+        for check in target["checks"]:
+            check.setdefault("rule_selectors", [])
+    assert CreateReview.model_validate(body).model_dump(exclude_none=True) == expected
+    accepted = create(client, body).json()
+    assert create(client, body).json() == accepted
+    with domain.store.read() as conn:
+        remembered = domain.store.row(conn, "SELECT * FROM contract_review_idempotency")
+        assert remembered["payload_hash"] == digest(expected)
+        frozen = domain.verifications.input(
+            conn, accepted["review_id"], accepted["input_revision_id"]
+        )
+    assert all(
+        set(item) == {"check_id", "target_id", "key", "behavior", "rule_source_refs"}
+        for item in frozen["check_manifest"]
+    )
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        {"path": "not-selected.py", "selector": {"kind": "full"}},
+        {"path": "src/api.py", "selector": {"kind": "lines", "start_line": 1, "end_line": 9999}},
+        {"path": "contracts/v2.json", "selector": {"kind": "json_pointer", "pointer": "/missing"}},
+    ],
+)
+def test_unavailable_required_source_is_rejected_atomically(review_client, reference):
+    client, domain, body = review_client
+    body["targets"][0]["checks"][0]["required_source_selectors"] = [reference]
+    result = create(client, body)
+    assert result.status_code == 422, result.text
+    with domain.store.read() as conn:
+        for table in (
+            "contract_reviews",
+            "contract_review_inputs",
+            "contract_review_snapshots",
+            "contract_review_jobs",
+            "contract_review_source_blobs",
+            "contract_review_idempotency",
+        ):
+            assert conn.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0

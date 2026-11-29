@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from specflow.contract_review.api import query_fields, service
 from specflow.contract_review.impact_schemas import CreateImpactDiscovery, ImpactAdoption
+from specflow.preparation import run_preparation
 
 router = APIRouter(prefix="/api/v1/contract-impact-discoveries", tags=["contract-impact"])
 Key = Annotated[str, Header(min_length=1, max_length=128)]
@@ -16,7 +17,9 @@ Key = Annotated[str, Header(min_length=1, max_length=128)]
 @router.post("", status_code=202)
 async def create_discovery(body: CreateImpactDiscovery, request: Request, idempotency_key: Key):
     query_fields(request)
-    status, result = await run_in_threadpool(service(request).impacts.create, body, idempotency_key)
+    domain = service(request).impacts
+    prior = await run_in_threadpool(domain.preflight_create, body, idempotency_key)
+    status, result = prior or await run_preparation(request, domain.create, body, idempotency_key)
     return JSONResponse(result, status_code=status)
 
 
@@ -46,7 +49,16 @@ def event_detail(discovery_id: str, event_id: str, request: Request):
 @router.post("/{discovery_id}/adoptions", status_code=202)
 async def adopt(discovery_id: str, body: ImpactAdoption, request: Request, idempotency_key: Key):
     query_fields(request)
-    status, result = await run_in_threadpool(
-        service(request).impacts.adopt, discovery_id, body, idempotency_key
+    domain = service(request).impacts
+    prior, slow = await run_in_threadpool(
+        domain.preflight_adopt, discovery_id, body, idempotency_key
     )
+    if prior:
+        status, result = prior
+    elif slow:
+        status, result = await run_preparation(
+            request, domain.adopt, discovery_id, body, idempotency_key
+        )
+    else:
+        status, result = await run_in_threadpool(domain.adopt, discovery_id, body, idempotency_key)
     return JSONResponse(result, status_code=status)

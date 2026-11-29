@@ -33,8 +33,11 @@ class ImpactService:
         self.store.reserve_records(conn, count)
         changed = self.store.execute(
             conn,
-            "UPDATE contract_impact_discoveries SET record_bytes=record_bytes+:size "
-            "WHERE id=:id AND record_bytes+:size<=:cap",
+            (
+                "UPDATE contract_impact_discoveries SET "
+                "record_bytes=record_bytes+:size WHERE id=:id "
+                "AND record_bytes+:size<=:cap"
+            ),
             id=discovery_id,
             size=count,
             cap=8 * 1024**2,
@@ -47,8 +50,11 @@ class ImpactService:
         self.charge(conn, row["id"], max(0, len(raw.encode()) - len(row["body"].encode())))
         self.store.execute(
             conn,
-            "UPDATE contract_impact_discoveries SET body=:body,status=:status,"
-            "version=version+1 WHERE id=:id",
+            (
+                "UPDATE contract_impact_discoveries SET "
+                "body=:body,status=:status,version=version+1 "
+                "WHERE id=:id"
+            ),
             id=row["id"],
             body=raw,
             status=status or row["status"],
@@ -57,7 +63,7 @@ class ImpactService:
     def event(self, conn, discovery_id, event_type, payload):
         self.store.execute(
             conn,
-            "UPDATE contract_impact_discoveries SET event_seq=event_seq+1 WHERE id=:id",
+            ("UPDATE contract_impact_discoveries SET event_seq=event_seq+1 WHERE id=:id"),
             id=discovery_id,
         )
         row = self.require(conn, discovery_id)
@@ -73,7 +79,12 @@ class ImpactService:
         self.charge(conn, discovery_id, len(body.encode()) + len(content.encode()))
         self.store.execute(
             conn,
-            "INSERT INTO contract_impact_events VALUES (:id,:discovery,:seq,:type,:body,:payload)",
+            (
+                "INSERT INTO contract_impact_events (id,"
+                "discovery_id,event_seq,event_type,body,payload) "
+                "VALUES (:id,:discovery,:seq,:type,:body,"
+                ":payload)"
+            ),
             id=metadata["event_id"],
             discovery=discovery_id,
             seq=metadata["event_seq"],
@@ -109,6 +120,35 @@ class ImpactService:
                 if value["operation"] != "withdraw"
             ]
         )
+
+    def preflight_create(self, request, key):
+        with self.store.read() as conn:
+            self.service.decisions.require_project(conn, request.project_id)
+            return self.service.replay(
+                conn,
+                "service:impact:create:" + request.project_id,
+                self.service.key_hash(key),
+                digest(request.model_dump(exclude_none=True)),
+            )
+
+    def preflight_adopt(self, discovery_id, request, key):
+        context = self.adoption_context(discovery_id, request, key)
+        with self.store.read() as conn:
+            self.require(conn, discovery_id)
+            prior = self.service.replay(
+                conn, context["scope"], context["key_hash"], context["payload_hash"]
+            )
+            if prior:
+                return prior, False
+        if request.destination is None:
+            return None, False
+        if request.destination.kind == "create":
+            return None, True
+        inner_key = "impact:" + digest(dict(key=key, payload=context["payload"], id=discovery_id))
+        _, slow = self.service.checkpoints.preflight_revision(
+            request.destination.review_id, request.destination.request, inner_key
+        )
+        return None, slow
 
     def create(self, request, key):
         payload = request.model_dump(exclude_none=True)
@@ -196,9 +236,12 @@ class ImpactService:
             self.store.reserve_records(conn, len(raw.encode()))
             self.store.execute(
                 conn,
-                "INSERT INTO contract_impact_discoveries "
-                "(id,project_id,snapshot_id,status,version,body,created_at,record_bytes) "
-                "VALUES (:id,:project,:snapshot,'queued',1,:body,:at,:size)",
+                (
+                    "INSERT INTO contract_impact_discoveries (id,"
+                    "project_id,snapshot_id,status,version,body,"
+                    "created_at,record_bytes) VALUES (:id,:project,"
+                    ":snapshot,'queued',1,:body,:at,:size)"
+                ),
                 id=discovery_id,
                 project=request.project_id,
                 snapshot=snapshot["snapshot_id"],
@@ -236,6 +279,16 @@ class ImpactService:
                 deadline=body["deadline"],
                 started_at=body["started_at"],
                 finished_at=body["finished_at"],
+                readmodel_version="impact-ui.v1",
+                allowed_actions={
+                    "impact.adopt": {
+                        "enabled": row["status"] == "completed"
+                        and not self.service.business_read_only,
+                        "reason": None
+                        if row["status"] == "completed" and not self.service.business_read_only
+                        else "IMPACT_NOT_COMPLETED_OR_READ_ONLY",
+                    }
+                },
                 unknown_usage_calls=sum(
                     call["kind"] == "model" and any(v is None for v in call["usage"].values())
                     for call in calls
@@ -264,8 +317,9 @@ class ImpactService:
             self.require(conn, discovery_id)
             rows = conn.execute(
                 text(
-                    "SELECT body FROM contract_impact_events "
-                    "WHERE discovery_id=:id AND event_seq>:seq ORDER BY event_seq LIMIT :limit"
+                    "SELECT body FROM contract_impact_events WHERE "
+                    "discovery_id=:id AND event_seq>:seq ORDER BY "
+                    "event_seq LIMIT :limit"
                 ),
                 dict(id=discovery_id, seq=after, limit=limit + 1),
             ).all()
@@ -284,8 +338,10 @@ class ImpactService:
             self.require(conn, discovery_id)
             row = self.store.row(
                 conn,
-                "SELECT body,payload FROM contract_impact_events "
-                "WHERE id=:id AND discovery_id=:discovery",
+                (
+                    "SELECT body,payload FROM contract_impact_events "
+                    "WHERE id=:id AND discovery_id=:discovery"
+                ),
                 id=event_id,
                 discovery=discovery_id,
             )
@@ -454,8 +510,12 @@ class ImpactService:
         self.charge(conn, context["discovery_id"], len(raw.encode()))
         self.store.execute(
             conn,
-            "INSERT INTO contract_impact_adoptions VALUES "
-            "(:id,:discovery,:review,:input,:body,:at)",
+            (
+                "INSERT INTO contract_impact_adoptions (id,"
+                "discovery_id,review_id,input_id,body,"
+                "created_at) VALUES (:id,:discovery,:review,"
+                ":input,:body,:at)"
+            ),
             id=context["adoption_id"],
             discovery=context["discovery_id"],
             review=record["review_id"],

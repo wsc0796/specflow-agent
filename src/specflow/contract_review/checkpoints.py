@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, ValidationError, model_validator
 from sqlalchemy import text
 
+from specflow.business_sql import sql_for
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
 from specflow.contract_review.inputs import freeze_input
 from specflow.contract_review.report_validation import question_checks
@@ -106,8 +107,19 @@ class CheckpointService:
             json.loads(row[0])
             for row in conn.execute(
                 text(
-                    "SELECT body FROM contract_review_resolutions "
-                    "WHERE review_id=:review AND report_id=:report ORDER BY rowid"
+                    sql_for(
+                        conn,
+                        (
+                            "SELECT body FROM contract_review_resolutions "
+                            "WHERE review_id=:review AND report_id=:report "
+                            "ORDER BY rowid"
+                        ),
+                        (
+                            "SELECT body FROM contract_review_resolutions "
+                            "WHERE review_id=:review AND report_id=:report "
+                            "ORDER BY record_order"
+                        ),
+                    )
                 ),
                 {"review": review_id, "report": report_id},
             )
@@ -126,6 +138,7 @@ class CheckpointService:
 
     def _review(self, conn, review_id, version):
         review = self.service.require_review(conn, review_id)
+        self.service.require_no_change_execution(conn, review_id)
         if review["version"] != version:
             raise ReviewError("VERSION_CONFLICT", "审查版本已变化。")
         if review["status"] in ("queued", "running"):
@@ -146,8 +159,10 @@ class CheckpointService:
             frozen = self.service.verifications.input(conn, review_id, request.input_revision_id)
             row = self.store.row(
                 conn,
-                "SELECT * FROM contract_review_reports "
-                "WHERE id=:id AND review_id=:review AND input_id=:input",
+                (
+                    "SELECT * FROM contract_review_reports WHERE "
+                    "id=:id AND review_id=:review AND input_id=:input"
+                ),
                 id=request.report_revision_id,
                 review=review_id,
                 input=request.input_revision_id,
@@ -202,8 +217,12 @@ class CheckpointService:
                 self.store.reserve_records(conn, len(body.encode("utf-8")))
                 self.store.execute(
                     conn,
-                    "INSERT INTO contract_review_resolutions "
-                    "VALUES (:id,:review,:input,:report,:question,:body,:created)",
+                    (
+                        "INSERT INTO contract_review_resolutions (id,"
+                        "review_id,input_id,report_id,question_id,body,"
+                        "created_at) VALUES (:id,:review,:input,:report,"
+                        ":question,:body,:created)"
+                    ),
                     id=record["resolution_id"],
                     review=review_id,
                     input=request.input_revision_id,
@@ -225,8 +244,10 @@ class CheckpointService:
             if remaining:
                 self.store.execute(
                     conn,
-                    "UPDATE contract_reviews SET version=version+1,updated_at=:at "
-                    "WHERE id=:id AND version=:version",
+                    (
+                        "UPDATE contract_reviews SET version=version+1,"
+                        "updated_at=:at WHERE id=:id AND version=:version"
+                    ),
                     id=review_id,
                     version=request.expected_version,
                     at=now(),
@@ -278,8 +299,11 @@ class CheckpointService:
         for item in snapshot["files"]:
             blob = self.store.row(
                 conn,
-                "SELECT raw_bytes,body_hash FROM contract_review_source_blobs "
-                "WHERE id=:id AND snapshot_id=:snapshot",
+                (
+                    "SELECT raw_bytes,body_hash FROM "
+                    "contract_review_source_blobs WHERE id=:id AND "
+                    "snapshot_id=:snapshot"
+                ),
                 id=item["source_id"],
                 snapshot=frozen["snapshot_id"],
             )
@@ -287,6 +311,23 @@ class CheckpointService:
                 raise ReviewError("SOURCE_INTEGRITY_FAILED", "密封快照字节损坏。")
             files.append({**item, "body": blob["raw_bytes"].decode("utf-8")})
         return {**snapshot, "files": files}
+
+    def preflight_revision(self, review_id, request, key):
+        with self.store.read() as conn:
+            self.service.require_review(conn, review_id)
+            prior = self.service.replay(
+                conn,
+                review_id + ":revisions",
+                self.service.key_hash(key),
+                digest(request.model_dump(exclude_none=True)),
+            )
+            if prior:
+                return prior, False
+            previous = self.service.verifications.input(
+                conn, review_id, request.base_input_revision_id
+            )
+            source = request.source.model_dump() if request.source is not None else None
+            return None, source is not None and source != previous["original_request"]["source"]
 
     def revise(self, review_id, request, key, *, impact_adoption=None):
         patch = request.model_dump(exclude_none=True)
@@ -347,7 +388,9 @@ class CheckpointService:
             snapshot = None if source_changed else self._snapshot(conn, previous)
         if source_changed:
             snapshot = self.service.snapshot_reader.prepare(repository, create.source)
-        frozen = freeze_input(create, snapshot, profile, identity("ir"))
+        frozen = freeze_input(
+            create, snapshot, profile, identity("ir"), runtime_assets=self.service.runtime_assets
+        )
         self._preserve_ids(frozen, previous)
         self._bind_input(frozen)
         directives = patch.get("review_directives", previous.get("review_directives", []))

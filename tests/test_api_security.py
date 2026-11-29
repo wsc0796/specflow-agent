@@ -302,7 +302,7 @@ def test_http_concurrency_rejection_does_not_consume_run_rate_quota(
 
 
 def test_engine_is_disposed_on_shutdown(tmp_path: Path, monkeypatch) -> None:
-    import specflow.main as main_module
+    import specflow.app_factory as main_module
     from specflow.db import Database
 
     expected_url = f"sqlite:///{(tmp_path / 'dispose.db').as_posix()}"
