@@ -1,0 +1,106 @@
+.............F.......FF...........                                       [100%]
+================================== FAILURES ===================================
+_________ test_retired_candidate_actual_adoption_attempt_is_rejected __________
+
+app_client = <function app_client.<locals>.start at 0x000002A5FA6D6C00>
+fixed_git = (WindowsPath('C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-557/test_retired_candidate_actual_0/repo'), '0b9f4f98df57551b2f07623ecc4defb8efab33bd')
+
+    def test_retired_candidate_actual_adoption_attempt_is_rejected(app_client, fixed_git):
+        with app_client(ProposalAdapter(), **GOV) as (client, app):
+            first, body = s3_create(client, fixed_git)
+            wait(client, first["planning_id"], ("delivered",))
+            prepare_approved_candidate(client, body)
+            domain = app.state.contract_reviews.planning
+            domain.retrieval._encoder = ContractEncoder()
+            old = client.get(f"/api/v1/projects/{body['project_id']}/knowledge").json()["items"][0]
+            adapter = ConsumeAdapter()
+            retired = []
+    
+            def withdraw_before_adoption(data):
+                if len(data["observations"]) == 3 and not retired:
+                    domain.knowledge.retire(
+                        body["project_id"],
+                        old["id"],
+                        RetireKnowledge(expected_revision=1, reason="����ǰ����ȷ���ۡ�"),
+                        "retire-between",
+                    )
+                    retired.append(True)
+    
+            adapter.before_response = withdraw_before_adoption
+            app.state.contract_reviews.worker.adapter = adapter
+            key = second_request(client, body, "retired-consume")
+            state = wait(client, key, ("blocked_runtime",))
+>           assert state["error_code"] == "KNOWLEDGE_APPLICABILITY_UNKNOWN"
+E           AssertionError: assert 'PROVIDER_ERROR' == 'KNOWLEDGE_AP...ILITY_UNKNOWN'
+E             
+E             - KNOWLEDGE_APPLICABILITY_UNKNOWN
+E             + PROVIDER_ERROR
+
+tests\planning\test_s3_edges.py:161: AssertionError
+___ test_worker_retrieves_verifies_adopts_and_retirement_invalidates_index ____
+
+app_client = <function app_client.<locals>.start at 0x000002A58488CE00>
+fixed_git = (WindowsPath('C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-557/test_worker_retrieves_verifies0/repo'), '0b9f4f98df57551b2f07623ecc4defb8efab33bd')
+
+    def test_worker_retrieves_verifies_adopts_and_retirement_invalidates_index(app_client, fixed_git):
+        with app_client(ProposalAdapter(), **GOV) as (client, app):
+            first, body = s3_create(client, fixed_git)
+            wait(client, first["planning_id"], ("delivered",))
+            prepare_approved_candidate(client, body)
+            domain = app.state.contract_reviews.planning
+            app.state.contract_reviews.worker.adapter = ConsumeAdapter()
+            domain.retrieval._encoder = ContractEncoder()
+            key = second_request(client, body, "consume")
+>           state = wait(client, key, ("delivered",))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\planning\test_s3_lifecycle.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x000002A5848EF500>
+key = 'planreq_8d6098b5d37d480ca067bc708cefe2f2', phases = ('delivered',)
+
+    def wait(client, key, phases=("waiting_user", "delivered")):
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            value = get(client, key)
+            if value["phase"] in phases:
+                return value
+            if value["phase"] in ("blocked_runtime", "failed") and value["phase"] not in phases:
+>               pytest.fail(canonical(value))
+E               Failed: {"allowed_actions":{"planning.answers":{"enabled":true,"reason":null},"planning.cancel":{"enabled":true,"reason":null},"planning.pause":{"enabled":true,"reason":null},"planning.restart":{"enabled":false,"reason":"CALL_RESULT_UNKNOWN"},"planning.resume":{"enabled":false,"reason":"CALL_RESULT_UNKNOWN"},"planning.revisions":{"enabled":true,"reason":null}},"background_blocked_reason":null,"basis_outdated":false,"budget":{"execution_seconds_charged":2.452999999979511,"execution_seconds_reserved":0.0,"grant":{"execution_seconds":900,"model_calls":36,"tool_actions":60},"input_tokens":null,"model_calls":3,"output_tokens":null,"token_ledger":{"input_tokens":{"known":6,"reserved":36158,"unknown_calls":1},"output_tokens":{"known":8,"reserved":8000,"unknown_calls":1}},"tool_actions":2,"usage_status":"partial"},"checkpoint_id":"pcp_2825fb426afe4f1499e50254898850b4","checkpoint_sequence":4,"conclusions":[],"conflict_proposals":[],"control_version":1,"current_plan_id":null,"error_code":"PROVIDER_ERROR","historical_conflict_proposals":[],"inheritance":{},"input_hash":"26c7d1ab51b398a253efd5b675da3ca5030d9e01334ace0465106ca44a02e0ca","input_id":"pir_9cf78b700dc8424fa635f75c53e91165","job_id":"job_cb2b295bc9424ca094949c60e1cbc57f","job_purpose":"analysis","memory_uses":[],"observation_count":2,"pending_input_id":null,"phase":"blocked_runtime","planning_id":"planreq_8d6098b5d37d480ca067bc708cefe2f2","postprocessing":[],"project_id":"85cca6e1-80db-4b38-8288-a690b6a0c42a","readmodel_version":"planning-ui.v1","ready_todo_ids":[],"reason":"PROVIDER_ERROR","request":"����Ȩ�޷�Χ�����������ݵķ�����","retrieval_index":{"catalog_hash":"7b097ed9363e3b50e48a1ac7b39f6e594fba89d8e32d0784e4f6aaa0310b467e","chunking_version":"planning-chunks.v2","coverage_complete":false,"elapsed_seconds":1.4369999999762513,"encoder":{"dimension":2,"provider":"contract-double-not-semantic"},"input_id":"pir_9cf78b700dc8424fa635f75c53e91165","knowledge_fingerprint":"d1d356d4918f7b3ed5278570534945be19ff6b72f5920a44bc64761f88f41a51","missing":[{"path":"binary.dat","reason":"not_utf8","start_line":1},{"path":"large.txt","reason":"oversized","start_line":1}],"offset_base":"complete_source_text","offset_unit":"unicode_code_points","rules_version":"project-rules:0","status":"ready","summary_kind":"deterministic_source_directory_not_evidence","summary_version":"3dd705d910020fb765064340f2d28627e8b2d3fd18ec6e1d423bea6c717584bc","unit_count":8},"review_version":3,"source_receipts":[],"status":"failed","task_activities":{"activities":["investigate"],"version":"task-activities.v1"},"task_activity_confirmation":{"activities_hash":"f25ea240696db604c43d1d7beb044c5100521c6e85a3ceb4cbbac4a04b62a321","actor_verified":false,"inherited_from_input_id":null,"receipt_id":"activity_03b3f1170f7b474ab75795de97de5b90","source":"control_create","version":"task-activities.v1"},"todos":[],"unresolved_question_ids":[]}
+
+tests\planning\test_s2.py:241: Failed
+______ test_actual_attempt_to_adopt_without_current_original_is_rejected ______
+
+app_client = <function app_client.<locals>.start at 0x000002A5FA743100>
+fixed_git = (WindowsPath('C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-557/test_actual_attempt_to_adopt_w0/repo'), '0b9f4f98df57551b2f07623ecc4defb8efab33bd')
+
+    def test_actual_attempt_to_adopt_without_current_original_is_rejected(app_client, fixed_git):
+        with app_client(ProposalAdapter(), **GOV) as (client, app):
+            first, body = s3_create(client, fixed_git)
+            wait(client, first["planning_id"], ("delivered",))
+            prepare_approved_candidate(client, body)
+            domain = app.state.contract_reviews.planning
+            app.state.contract_reviews.worker.adapter = ConsumeAdapter(bad=True)
+            domain.retrieval._encoder = ContractEncoder()
+            key = second_request(client, body, "bad-consume")
+            state = wait(client, key, ("blocked_runtime",))
+>           assert state["error_code"] == "KNOWLEDGE_CURRENT_SOURCE_REQUIRED"
+E           AssertionError: assert 'PROVIDER_ERROR' == 'KNOWLEDGE_CU...URCE_REQUIRED'
+E             
+E             - KNOWLEDGE_CURRENT_SOURCE_REQUIRED
+E             + PROVIDER_ERROR
+
+tests\planning\test_s3_lifecycle.py:156: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\50469\specflow-h04-f03-20261023\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/planning/test_s3_edges.py::test_retired_candidate_actual_adoption_attempt_is_rejected
+FAILED tests/planning/test_s3_lifecycle.py::test_worker_retrieves_verifies_adopts_and_retirement_invalidates_index
+FAILED tests/planning/test_s3_lifecycle.py::test_actual_attempt_to_adopt_without_current_original_is_rejected
+3 failed, 31 passed, 1 warning in 93.44s (0:01:33)

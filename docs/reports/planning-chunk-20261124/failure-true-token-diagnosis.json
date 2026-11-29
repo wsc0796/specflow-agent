@@ -1,0 +1,123 @@
+{
+  "captured_utc": "2026-11-24T12:57:07.972710+00:00",
+  "source_database": "C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-557/test_worker_retrieves_verifies0/s2.sqlite",
+  "database_access": "SQLite URI mode=ro; completed synthetic failed-test database only",
+  "source_fixture": "C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-557/test_worker_retrieves_verifies0/repo/many.txt",
+  "tokenizer_hash": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",
+  "count_semantics": "actual fixed non-truncated tokenizer; includes special tokens",
+  "onnxruntime_imported": false,
+  "model_inference_calls": 0,
+  "rows": [
+    {
+      "name": "many.txt complete original",
+      "text": "settings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\nsettings match\r\n",
+      "unicode_characters": 336,
+      "true_tokens_including_specials": 65,
+      "within_true_128_budget": true,
+      "original_character_budget_count": 338,
+      "word_budget_substitute_count": 44
+    },
+    {
+      "name": "candidate_memory pk_1af9def1a5e0d2b474509c65bf41985af2b6ecd1558fb2fa26f313f5324ecb2e",
+      "text": "保存设置时应保留已有值。",
+      "unicode_characters": 12,
+      "true_tokens_including_specials": 11,
+      "within_true_128_budget": true,
+      "original_character_budget_count": 14,
+      "word_budget_substitute_count": 3
+    }
+  ],
+  "many_character_chunks": [
+    {
+      "start_line": 1,
+      "end_line": 7,
+      "start_offset": 0,
+      "end_offset": 112,
+      "original_character_budget_count": 114,
+      "true_tokens_including_specials": 23
+    },
+    {
+      "start_line": 8,
+      "end_line": 8,
+      "start_offset": 112,
+      "end_offset": 128,
+      "original_character_budget_count": 18,
+      "true_tokens_including_specials": 5
+    },
+    {
+      "start_line": 9,
+      "end_line": 15,
+      "start_offset": 128,
+      "end_offset": 240,
+      "original_character_budget_count": 114,
+      "true_tokens_including_specials": 23
+    },
+    {
+      "start_line": 16,
+      "end_line": 16,
+      "start_offset": 240,
+      "end_offset": 256,
+      "original_character_budget_count": 18,
+      "true_tokens_including_specials": 5
+    },
+    {
+      "start_line": 17,
+      "end_line": 21,
+      "start_offset": 256,
+      "end_offset": 336,
+      "original_character_budget_count": 82,
+      "true_tokens_including_specials": 17
+    }
+  ],
+  "actual_rank_with_fixed_vector_test_substitute": [
+    {
+      "rank": 1,
+      "path": "many.txt",
+      "source_kind": "git_file",
+      "score": 0.03278688524590164
+    },
+    {
+      "rank": 2,
+      "path": "many.txt",
+      "source_kind": "git_file",
+      "score": 0.03200204813108039
+    },
+    {
+      "rank": 3,
+      "path": "many.txt",
+      "source_kind": "git_file",
+      "score": 0.0315136476426799
+    },
+    {
+      "rank": 4,
+      "path": "many.txt",
+      "source_kind": "git_file",
+      "score": 0.03125763125763126
+    },
+    {
+      "rank": 5,
+      "path": "many.txt",
+      "source_kind": "git_file",
+      "score": 0.030776515151515152
+    },
+    {
+      "rank": 6,
+      "path": "settings.ts",
+      "source_kind": "git_file",
+      "score": 0.030330882352941176
+    },
+    {
+      "rank": 7,
+      "path": "readme.md",
+      "source_kind": "git_file",
+      "score": 0.029850746268656716
+    },
+    {
+      "rank": 8,
+      "path": "memory/pk_1af9def1a5e0d2b474509c65bf41985af2b6ecd1558fb2fa26f313f5324ecb2e",
+      "source_kind": "candidate_memory",
+      "score": 0.015151515151515152
+    }
+  ],
+  "limit": "WordBudget is a controlled contract substitute; not equivalent to true tokenization and not semantic retrieval evidence"
+}

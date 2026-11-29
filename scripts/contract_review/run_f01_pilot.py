@@ -1,7 +1,7 @@
 """One authorized F01 trial, using the existing API and worker.
 
 Default execution prepares a non-secret run card. --run is still subject to
-the frozen CNY 2 and verified off-peak-window preflight.
+the frozen CNY 2 ceiling, explicit window and shared sprint budget.
 No launcher, credential store, model probe, retry endpoint or database mutation
 is used to bypass that decision. Runtime artifacts are outside the checkout.
 """
@@ -19,10 +19,13 @@ import socket
 import subprocess
 import threading
 import time
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import httpx
 from f01_trial_guard import (
+    DEFAULT_WINDOW,
     LAUNCHER_BASE,
     PROVIDER_BASE,
     REQUEST_MODEL,
@@ -30,14 +33,20 @@ from f01_trial_guard import (
     GuardedFlashAdapter,
     TrialLedger,
     TrialStopped,
+    TrialWindow,
     timestamp,
 )
+from review_runtime import build_review_app
+from sprint_budget import SprintBudget
+
+from specflow.contract_review.sources import strict_json
 
 BASELINE = "ef2c53af26f0a02f61b4e7c8fa07e1d767a17029"
 CASE = "CR02-F01"
 SOURCE_TRIAL = "TR02-F01-COMMON-01"
+HISTORICAL_TRIALS = frozenset((SOURCE_TRIAL, "TR02-F01-COMMON-02"))
 SAMPLE = "SP02-F01-COMMON-01"
-PROFILE = "pilot-f01-deepseek-flash-v3"
+PROFILE = "pilot-f01-deepseek-flash-v4"
 MATERIALS = (
     ("contracts/v2.json", "contract", "contract-v2.json"),
     ("src/api.py", "implementation", "api-correct.py"),
@@ -146,6 +155,25 @@ def prepare_case(repository, root, case):
     _git(case_root, "commit", "-qm", "Frozen original F01 materials")
     sha = _git(case_root, "rev-parse", "HEAD").decode().strip()
     body = copy.deepcopy(case["request"])
+    body["request"] = (
+        "审查 v2 POST /exports 的文档和客户端示例。每个检查项必须先读取并对照"
+        "contracts/v2.json、src/api.py 以及该目标文件的完整正文；在报告中给出"
+        "带正文引用的实现对照结论。仅对 docs/api.md 和 examples/client.py 提出整改，"
+        "契约及实现仅作对照材料。缺少正文或无法判断时报告证据不足并保留缺口。"
+        "契约要求某字段为必需字段，不自动意味着字段集合排他；允许额外兼容字段，"
+        "禁止额外字段的判断必须有明确依据。"
+    )
+    for target in body["targets"]:
+        check = target["checks"][0]
+        check["behavior"] = (
+            "对照契约及实现完整正文，核对本目标成功响应字段的描述或读取方式；"
+            "给出有正文引用的实现对照结论，仅对本目标提出整改；"
+            "必需字段不自动排他，缺少证据须明确报告不足。"
+        )
+        check["required_source_selectors"] = [
+            {"path": path, "selector": {"kind": "full"}}
+            for path in ("contracts/v2.json", "src/api.py", target["source_path"])
+        ]
     body.update(
         source={
             "kind": "git_commit",
@@ -195,19 +223,17 @@ def make_profile(adapter):
     return ExecutionProfile.model_validate(profile).frozen()
 
 
-def _serve(root_text, api_key, stop, connection):
+def _serve(root_text, api_key, stop, connection, window):
     """Child owns its worker and physical I/O; parent owns its process lifetime."""
     ledger = None
     try:
         root = Path(root_text)
-        policy = FlashPolicy()
+        policy = FlashPolicy(window=window)
         policy.require_first_dispatch()
         # Only reached after the amount gate passes. No secret is returned or logged.
         import uvicorn
 
-        from specflow.api_security import ApiSecurity
         from specflow.llm.providers.config import OpenAICompatibleConfig
-        from specflow.main import create_app
 
         credential = os.environ.get("ANTHROPIC_AUTH_TOKEN")
         if not credential:
@@ -215,14 +241,13 @@ def _serve(root_text, api_key, stop, connection):
         config = OpenAICompatibleConfig(PROVIDER_BASE, credential, REQUEST_MODEL, 45)
         ledger = TrialLedger(policy, root / "trial-ledger.jsonl")
         adapter = GuardedFlashAdapter(config, ledger)
-        app = create_app(
-            database_url=f"sqlite:///{(root / 'reviews.sqlite').as_posix()}",
-            artifact_root=root / "artifacts",
-            security=ApiSecurity(
-                api_key=api_key, allowed_repository_roots=(str(root / "case-repo"),)
-            ),
-            contract_review_profiles={PROFILE: make_profile(adapter)},
-            contract_review_adapter=adapter,
+        app = build_review_app(
+            root=root,
+            profiles={PROFILE: make_profile(adapter)},
+            adapter=adapter,
+            allowed_roots=(str(root / "case-repo"),),
+            api_key=api_key,
+            mode="live",
         )
         sock = socket.socket()
         sock.bind(("127.0.0.1", 0))
@@ -341,12 +366,12 @@ def submit_and_observe(
     return evidence
 
 
-def _run_api(root, case_root, body, *, trial_id=SOURCE_TRIAL):
+def _run_api(root, case_root, body, *, trial_id=SOURCE_TRIAL, window=DEFAULT_WINDOW):
     context = multiprocessing.get_context("spawn")
     parent, child = context.Pipe(duplex=False)
     stop = context.Event()
     api_key = secrets.token_hex(24)
-    process = context.Process(target=_serve, args=(str(root), api_key, stop, child))
+    process = context.Process(target=_serve, args=(str(root), api_key, stop, child, window))
     process.start()
     child.close()
     cleanup = {"process_id": process.pid, "forced_stop": False}
@@ -401,51 +426,116 @@ def _run_api(root, case_root, body, *, trial_id=SOURCE_TRIAL):
 
 def trial_account(root):
     path = root / "trial-ledger.jsonl"
-    if not path.exists():
+    reservations, attempts, accounted = {}, set(), set()
+    settled, close_summary = Decimal("0"), None
+    complete, available = True, False
+    try:
+        with path.open(encoding="utf-8") as stream:
+            available = True
+            for line in stream:
+                event = strict_json(line)
+                kind, call = event["event"], event.get("trial_call_id")
+                if close_summary is not None:
+                    raise ValueError("Unexpected event after ledger close")
+                if kind == "reserved_before_adapter_http":
+                    amount = Decimal(event["reserved_cny"])
+                    if not call or call in reservations or not amount.is_finite() or amount <= 0:
+                        raise ValueError("Invalid call reservation")
+                    reservations[call] = amount
+                elif kind == "http_transport_entered":
+                    if call not in reservations or call in attempts:
+                        raise ValueError("Invalid HTTP attempt")
+                    attempts.add(call)
+                elif kind == "usage_accounted":
+                    fee = Decimal(event["cost_cny_upper"])
+                    if (
+                        call not in attempts
+                        or call in accounted
+                        or not fee.is_finite()
+                        or not 0 <= fee <= reservations[call]
+                    ):
+                        raise ValueError("Invalid usage accounting")
+                    accounted.add(call)
+                    settled += fee
+                elif kind == "ledger_closed":
+                    summary = event["summary"]
+                    if not isinstance(summary, dict):
+                        raise ValueError("Invalid ledger close")
+                    close_summary = {
+                        **summary,
+                        "cost_cny_upper_accounted": Decimal(summary["cost_cny_upper_accounted"]),
+                        "unsettled_cny_reserved": Decimal(summary["unsettled_cny_reserved"]),
+                    }
+                    if not all(
+                        close_summary[field].is_finite()
+                        for field in ("cost_cny_upper_accounted", "unsettled_cny_reserved")
+                    ):
+                        raise ValueError("Invalid ledger close amounts")
+    except FileNotFoundError:
         return {"business_model_http_attempts": 0, "ledger_available": False}
-    from decimal import Decimal
-
-    reservations, attempts, settled = {}, set(), Decimal("0")
-    complete = True
-    with path.open(encoding="utf-8") as stream:
-        for line in stream:
-            try:
-                event = json.loads(line)
-            except ValueError:
-                complete = False
-                break
-            call = event.get("trial_call_id")
-            if event["event"] == "reserved_before_adapter_http":
-                reservations[call] = Decimal(event["reserved_cny"])
-            elif event["event"] == "http_transport_entered":
-                attempts.add(call)
-            elif event["event"] == "usage_accounted":
-                reservations.pop(call, None)
-                settled += Decimal(event["cost_cny_upper"])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, InvalidOperation):
+        complete = False
+    unsettled = sum(
+        (fee for call, fee in reservations.items() if call not in accounted), Decimal("0")
+    )
+    close_verified = (
+        complete
+        and close_summary is not None
+        and close_summary.get("model_call_reservations") == len(reservations)
+        and close_summary.get("business_model_http_attempts") == len(attempts)
+        and close_summary.get("cost_cny_upper_accounted") == settled
+        and close_summary.get("unsettled_cny_reserved") == unsettled
+        and close_summary.get("halt_reason", False) is None
+    )
     return {
         "business_model_http_attempts": len(attempts),
-        "ledger_available": True,
+        "ledger_available": available,
         "ledger_parse_complete": complete,
+        "ledger_close_verified": close_verified,
         "cost_cny_upper_accounted": str(settled),
-        "unsettled_cny_reserved": str(sum(reservations.values(), Decimal("0"))),
+        "unsettled_cny_reserved": str(unsettled),
         "provider_invoice_cost": None,
     }
 
 
-def run_pilot(repository, output, *, live=False, trial_id=None):
+def _clean_shutdown(output):
+    try:
+        cleanup = strict_json((output / "cleanup.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (
+        isinstance(cleanup, dict)
+        and cleanup.get("local_process_exited") is True
+        and cleanup.get("forced_stop") is False
+        and type(cleanup.get("exit_code")) is int
+        and cleanup["exit_code"] == 0
+    )
+
+
+def run_pilot(repository, output, *, live=False, trial_id=None, window=None, sprint_ledger=None):
     if trial_id is not None and (
         not isinstance(trial_id, str)
         or re.fullmatch(r"TR02-F01-COMMON-(?:0[1-9]|[1-9][0-9])", trial_id) is None
     ):
         raise TrialStopped("INVALID_F01_TRIAL_ID")
-    if live and (trial_id is None or trial_id == SOURCE_TRIAL):
+    if live and (trial_id is None or trial_id in HISTORICAL_TRIALS):
         raise TrialStopped("NEW_F01_TRIAL_ID_REQUIRED")
+    if live and window is None:
+        raise TrialStopped("TRIAL_WINDOW_REQUIRED")
+    if live and sprint_ledger is None:
+        raise TrialStopped("SPRINT_LEDGER_REQUIRED")
     trial_id = trial_id or SOURCE_TRIAL
     repository, output = repository.resolve(), output.resolve()
     if output == repository or repository in output.parents:
         raise TrialStopped("OUTPUT_MUST_BE_OUTSIDE_CHECKOUT")
+    sprint = None
+    if live:
+        ledger_path = Path(sprint_ledger).resolve()
+        if ledger_path == repository or repository in ledger_path.parents:
+            raise TrialStopped("SPRINT_LEDGER_MUST_BE_OUTSIDE_CHECKOUT")
+        sprint = SprintBudget(ledger_path)
+    policy = FlashPolicy(window=DEFAULT_WINDOW if window is None else window)
     output.mkdir(parents=True, exist_ok=False)
-    policy = FlashPolicy()
     record = {
         "case_id": CASE,
         "trial_id": trial_id,
@@ -475,15 +565,18 @@ def run_pilot(repository, output, *, live=False, trial_id=None):
             or os.environ.get("ANTHROPIC_MODEL") != REQUEST_MODEL
         ):
             raise TrialStopped("AUTHORIZED_CHANNEL_METADATA_MISMATCH")
-        load_case(repository)
         policy.require_first_dispatch()
+        case = load_case(repository)
         if not live:
             record["status"] = "PREPARED_NOT_DISPATCHED"
         else:
-            case_root, body = prepare_case(repository, output, load_case(repository))
+            if not sprint.reserve(trial_id, policy.budget_cny):
+                raise TrialStopped("SPRINT_TRIAL_ALREADY_RESERVED")
+            record["sprint_reservation_status"] = "reserved"
+            case_root, body = prepare_case(repository, output, case)
             _save(output / "frozen-request.json", body)
             record["trial_consumed"] = True
-            evidence = _run_api(output, case_root, body, trial_id=trial_id)
+            evidence = _run_api(output, case_root, body, trial_id=trial_id, window=policy.window)
             record.update(status="OBSERVED", semantic_verdict="PENDING_EVIDENCE_REVIEW")
             record["review_id"] = evidence["accepted"]["review_id"]
             record["input_revision_id"] = evidence["accepted"]["input_revision_id"]
@@ -494,6 +587,19 @@ def run_pilot(repository, output, *, live=False, trial_id=None):
             reason=error.code if isinstance(error, TrialStopped) else type(error).__name__,
         )
     record.update(trial_account(output))
+    if (
+        record.get("sprint_reservation_status") == "reserved"
+        and record["status"] == "OBSERVED"
+        and record.get("ledger_close_verified")
+        and record["business_model_http_attempts"] > 0
+        and Decimal(record["unsettled_cny_reserved"]) == 0
+        and _clean_shutdown(output)
+    ):
+        try:
+            sprint.settle(trial_id, Decimal(record["cost_cny_upper_accounted"]))
+            record["sprint_reservation_status"] = "settled"
+        except TrialStopped as error:
+            record.update(status="FAILED", reason=error.code)
     accepted_path = output / "accepted.json"
     if accepted_path.exists():
         accepted = json.loads(accepted_path.read_text(encoding="utf-8"))["accepted"]
@@ -513,13 +619,32 @@ def main():
     parser.add_argument(
         "--run", action="store_true", help="Requires every frozen preflight to pass"
     )
+    parser.add_argument("--not-before", help="ISO 8601 with offset, inside Shanghai 18:00–24:00")
+    parser.add_argument("--expires", help="ISO 8601 with offset, same off-peak period")
+    parser.add_argument("--sprint-ledger", type=Path, help="Existing shared SQLite budget ledger")
     args = parser.parse_args()
     try:
+        window = None
+        if args.not_before is not None or args.expires is not None:
+            try:
+                window = TrialWindow(
+                    datetime.fromisoformat(args.not_before), datetime.fromisoformat(args.expires)
+                )
+            except (ValueError, TypeError, OverflowError):
+                raise TrialStopped("TRIAL_WINDOW_INVALID") from None
         result = run_pilot(
-            Path(__file__).resolve().parents[2], args.output, live=args.run, trial_id=args.trial_id
+            Path(__file__).resolve().parents[2],
+            args.output,
+            live=args.run,
+            trial_id=args.trial_id,
+            window=window,
+            sprint_ledger=args.sprint_ledger,
         )
     except Exception as error:
-        result = {"status": "NOT_STARTED", "reason": type(error).__name__}
+        result = {
+            "status": "NOT_STARTED",
+            "reason": error.code if isinstance(error, TrialStopped) else type(error).__name__,
+        }
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     return 0 if result["status"] in ("OBSERVED", "PREPARED_NOT_DISPATCHED") else 3
 

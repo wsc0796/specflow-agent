@@ -13,8 +13,8 @@ import os
 import threading
 import time
 import uuid
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 
@@ -33,6 +33,7 @@ MODEL_URL = "https://api-docs.deepseek.com/api/list-models/"
 ALIAS_URL = "https://api-docs.deepseek.com/quick_start/agent_integrations/"
 VERIFIED_ON = "2026-11-01"
 MICROYUAN = Decimal("0.000001")
+SHANGHAI = timezone(timedelta(hours=8), "Asia/Shanghai")
 WINDOW_START = datetime(2026, 11, 1, 10, tzinfo=UTC)
 WINDOW_END = datetime(2026, 11, 1, 16, tzinfo=UTC)
 
@@ -55,9 +56,41 @@ def utc_now():
     return datetime.now(UTC)
 
 
-def require_execution_window(observed=None):
+@dataclass(frozen=True)
+class TrialWindow:
+    not_before: datetime
+    expires: datetime
+
+    def __post_init__(self):
+        if any(
+            not isinstance(instant, datetime) or instant.utcoffset() is None
+            for instant in (self.not_before, self.expires)
+        ):
+            raise ValueError("Execution window requires offset-aware datetimes")
+        start = self.not_before.astimezone(SHANGHAI)
+        end = self.expires.astimezone(SHANGHAI)
+        off_peak_start = start.replace(hour=18, minute=0, second=0, microsecond=0)
+        if not off_peak_start <= start < end <= off_peak_start + timedelta(hours=6):
+            raise ValueError("Execution window must fit one Shanghai off-peak period")
+        object.__setattr__(self, "not_before", self.not_before.astimezone(UTC))
+        object.__setattr__(self, "expires", self.expires.astimezone(UTC))
+
+    def record(self):
+        start = self.not_before.astimezone(SHANGHAI)
+        end = self.expires.astimezone(SHANGHAI)
+        return {
+            "not_before_utc": self.not_before.isoformat(),
+            "expires_utc": self.expires.isoformat(),
+            "execution_window_shanghai": f"{start.isoformat()} to {end.isoformat()} (exclusive)",
+        }
+
+
+DEFAULT_WINDOW = TrialWindow(WINDOW_START, WINDOW_END)
+
+
+def require_execution_window(observed=None, *, window=DEFAULT_WINDOW):
     instant = utc_now() if observed is None else observed
-    if instant.tzinfo is None or not WINDOW_START <= instant < WINDOW_END:
+    if instant.utcoffset() is None or not window.not_before <= instant < window.expires:
         raise TrialStopped("TRIAL_OFF_PEAK_WINDOW_REQUIRED")
 
 
@@ -70,10 +103,12 @@ class FlashPolicy:
     output_cny_per_million: Decimal = Decimal("4")
     output_token_limit: int = 8000
     evidence: str = "official-context-ceiling-2026-11-01"
+    window: TrialWindow = DEFAULT_WINDOW
 
     def __post_init__(self):
         if (
-            not self.budget_cny.is_finite()
+            not isinstance(self.window, TrialWindow)
+            or not self.budget_cny.is_finite()
             or not Decimal("0") < self.budget_cny <= Decimal("2")
             or type(self.call_limit) is not int
             or not 1 <= self.call_limit <= 12
@@ -118,16 +153,14 @@ class FlashPolicy:
             "requested_model": REQUEST_MODEL,
             "provider_serving_version_reported_by_docs": "DeepSeek-V4.1-Flash-1017",
             "billing_basis": "off-peak, cache-miss upper rate; not a provider invoice",
-            "not_before_utc": WINDOW_START.isoformat(),
-            "expires_utc": WINDOW_END.isoformat(),
-            "execution_window_shanghai": "2026-11-01 18:00 through 24:00 (exclusive)",
+            **self.window.record(),
             "thinking_policy": "provider documented default enabled/high",
             "temperature_effective": False,
             "server_tools": "not requested",
         }
 
     def require_first_dispatch(self):
-        require_execution_window()
+        require_execution_window(window=self.window)
         if self.quote() > self.budget_cny:
             raise TrialStopped("BUDGET_PRECHECK_FAILED")
 
@@ -186,7 +219,7 @@ class TrialLedger:
 
     def http_started(self, call):
         with self._lock:
-            require_execution_window()
+            require_execution_window(window=self.policy.window)
             if call not in self._calls or call in self._http_attempts or self._halt:
                 raise TrialStopped("TRIAL_HTTP_DISPATCH_INVALID")
             self._write("http_transport_entered", trial_call_id=call, remote_receipt="unknown")
@@ -329,6 +362,8 @@ class _TrialTransport(httpx.BaseTransport):
         ):
             raise TrialStopped("TRIAL_WIRE_MISMATCH")
         self.ledger.http_started(self.call)
+        # A durable journal flush can itself run past the deadline.
+        require_execution_window(window=self.ledger.policy.window)
         response = self.delegate.handle_request(request)
         return httpx.Response(
             response.status_code,
@@ -348,7 +383,8 @@ class GuardedFlashAdapter(OpenAIReviewAdapter):
         if config.model != REQUEST_MODEL:
             raise ValueError("Only the authorized launcher model is accepted")
         if execution_mode == "live" and (
-            config.base_url != PROVIDER_BASE or ledger.policy != FlashPolicy()
+            config.base_url != PROVIDER_BASE
+            or replace(ledger.policy, window=DEFAULT_WINDOW) != FlashPolicy()
         ):
             raise ValueError("Live execution requires the frozen official Flash policy")
         super().__init__(config, transport=transport, execution_mode=execution_mode)
@@ -366,7 +402,7 @@ class GuardedFlashAdapter(OpenAIReviewAdapter):
 
     def _complete_one(self, payload, profile):
         try:
-            require_execution_window()
+            require_execution_window(window=self.trial_ledger.policy.window)
             wire = self.prepare(payload, profile)
             call = self.trial_ledger.reserve(wire)
         except TrialStopped as error:
@@ -376,7 +412,7 @@ class GuardedFlashAdapter(OpenAIReviewAdapter):
                 remote_outcome="not_applicable",
             ) from None
         try:
-            delegate = self._trial_transport or httpx.HTTPTransport(retries=0, trust_env=False)
+            delegate = self._trial_transport or self._pooled_transport()
             self._transport = _TrialTransport(delegate, self.trial_ledger, call, wire)
             result = super().complete(wire, profile=profile)
         except ProviderFailure as error:

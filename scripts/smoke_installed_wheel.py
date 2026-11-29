@@ -137,6 +137,7 @@ class Smoke:
                 return 1
             self.check("installed package identity", lambda: self._identity(py, work))
             self.check("specflow --version", lambda: self._version(py, work))
+            self.check("isolated CR02 factory + public LLM exports", lambda: self._cr02(py, work))
             self.check(
                 "import specflow.artifacts",
                 lambda: self._python(py, work, "import specflow, specflow.artifacts"),
@@ -183,6 +184,75 @@ class Smoke:
             py, work, 'from importlib.metadata import version; print(version("specflow-agent"))'
         ).strip()
         assert output.strip() == f"specflow {version}", f"unexpected version output: {output!r}"
+
+    def _cr02(self, py: Path, work: Path) -> None:
+        self._python(
+            py,
+            work,
+            """
+import sys
+from pathlib import Path
+import httpx
+
+def blocked(*args, **kwargs):
+    raise AssertionError('Real provider HTTP is forbidden')
+
+httpx.HTTPTransport.handle_request = blocked
+httpx.AsyncHTTPTransport.handle_async_request = blocked
+from specflow.llm import OpenAICompatibleConfig
+from specflow.llm.providers.config import OpenAICompatibleConfig as Config
+assert OpenAICompatibleConfig is Config
+Config('https://offline.invalid', 'synthetic', 'model', 5)
+
+legacy = ('specflow.main', 'specflow.runs', 'specflow.runner', 'specflow.runner_multi',
+          'specflow.agents', 'specflow.coordinator', 'specflow.plan', 'specflow.policy',
+          'specflow.prompts', 'specflow.llm.providers.openai_compatible')
+
+def isolated():
+    assert not [name for name in sys.modules
+                if any(name == item or name.startswith(item + '.') for item in legacy)]
+
+isolated()
+from fastapi.testclient import TestClient
+from specflow.api_security import ApiSecurity
+from specflow.app_factory import create_app
+from specflow.contract_review.profiles import dynamic_profile
+isolated()
+
+class Adapter:
+    execution_mode = 'test'
+    def complete(self, *args, **kwargs):
+        raise AssertionError('No provider call expected')
+
+root = Path('cr02').resolve()
+root.mkdir()
+profile = dynamic_profile('smoke', 'controlled-test', delegation=False)
+app = create_app(database_url=f"sqlite:///{(root / 'reviews.sqlite').as_posix()}",
+                 artifact_root=root / 'artifacts',
+                 security=ApiSecurity(api_key='synthetic', allowed_repository_roots=(str(root),)),
+                 contract_review_profiles={'smoke': profile}, contract_review_adapter=Adapter(),
+                 include_run_api=False)
+with TestClient(app) as client:
+    assert client.get('/health').status_code == 200
+    assert client.get('/api/v1/projects').status_code == 401
+    schema = client.get('/openapi.json', headers={'X-API-Key': 'synthetic'}).json()
+    assert '/api/v1/runs' not in schema['paths']
+    worker = app.state.contract_reviews.worker
+    assert worker.thread.is_alive()
+    isolated()
+assert not worker.thread.is_alive()
+isolated()
+
+# Explicit old-client access still resolves to the original implementation.
+import specflow.llm as llm
+import specflow.llm.providers as providers
+from specflow.llm.providers.openai_compatible import OpenAICompatibleLLMClient as Client
+assert llm.OpenAICompatibleLLMClient is providers.OpenAICompatibleLLMClient is Client
+namespace = {}
+exec('from specflow.llm import *', namespace)
+assert all(namespace[name] is getattr(llm, name) for name in llm.__all__)
+""",
+        )
 
     def _python(self, py: Path, work: Path, code: str, *args: str) -> str:
         return _run([str(py), "-I", "-c", code, *args], cwd=work, env=_runtime_environment())

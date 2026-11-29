@@ -1,0 +1,20 @@
+
+=================================== ERRORS ====================================
+________________________ ERROR collecting My Documents ________________________
+.venv\Lib\site-packages\_pytest\runner.py:344: in from_call
+    result: TResult | None = func()
+                             ^^^^^^
+.venv\Lib\site-packages\_pytest\runner.py:389: in collect
+    return list(collector.collect())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\_pytest\main.py:528: in collect
+    for direntry in scandir(self.path):
+                    ^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\_pytest\pathlib.py:963: in scandir
+    scandir_iter = os.scandir(path)
+                   ^^^^^^^^^^^^^^^^
+E   PermissionError: [WinError 5] �ܾ����ʡ�: 'C:\\Users\\50469\\My Documents'
+=========================== short test summary info ===========================
+ERROR ..\My Documents - PermissionError: [WinError 5] �ܾ����ʡ�: 'C:\\Users\...
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 deselected, 1 error in 0.83s

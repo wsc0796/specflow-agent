@@ -1,0 +1,34 @@
+{
+  "captured_utc": "2026-11-24T12:28:41.100698+00:00",
+  "handoff": "P3 RELEASED 2026-11-24T12:27:19.010170Z",
+  "files": [
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/embeddings.py",
+      "bytes": 5281,
+      "mtime_ns": 1794183594381885600,
+      "sha256": "152e63c9038752faa11785723c17986065834107e30fe761f891807055973fdf",
+      "copy": "docs/reports/planning-chunk-20261124/c3-preimage/embeddings.py.before"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/retrieval.py",
+      "bytes": 25856,
+      "mtime_ns": 1795514941001394300,
+      "sha256": "e3fdb2471735bb5b116ab07a0d1bfdd9fb75cc39f0d468a3af31d6a66edc991f",
+      "copy": "docs/reports/planning-chunk-20261124/c3-preimage/retrieval.py.before"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_s3_faults.py",
+      "bytes": 10458,
+      "mtime_ns": 1795400886550951300,
+      "sha256": "a6f0fab47acdd978813724bcd203faae688747d58f9c595d590616135babdba9",
+      "copy": "docs/reports/planning-chunk-20261124/c3-preimage/test_s3_faults.py.before"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/scripts/planning/evaluate_retrieval.py",
+      "bytes": 23106,
+      "mtime_ns": 1794454026896214600,
+      "sha256": "a5b4e88a725c19b93ff81c71da7bde8333a428595b78f8106be010a897e6a725",
+      "copy": "docs/reports/planning-chunk-20261124/c3-preimage/evaluate_retrieval.py.before"
+    }
+  ]
+}

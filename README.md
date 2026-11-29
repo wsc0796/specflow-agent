@@ -1,18 +1,238 @@
 # SpecFlow Agent
 
-**Current release candidate: v1.1.1 (unreleased).** The latest published release
+## 当前能力与演示入口（2026-11-13）
+
+从[统一能力索引](docs/CAPABILITY-INDEX.md)进入项目。索引区分 legacy 线性 CLI、六角色历史
+CLI、CR02 契约审查与 Planning 工作台，逐项给出源码入口、工程验证和真实验证边界。
+当前演示围绕 Planning 的两条链：需求调查与方案交付，以及精确批准后的隔离修改、预设检查和 ZIP。
+两条链的操作只维护在索引所链接的最新演示指南中。
+
+已保存一次 Tiny Tasks 真实 Provider 的已澄清替代任务正式方案；原任务仍 blocked、未恢复，
+业务实施和执行验收为 `NOT_RUN`。内部 Reviewer 的 accept 只表示内部发布步骤完成；
+独立业务语义复评为 `FAIL`，缺口是 ACC01 拟验收不够具体，详见索引。真实模型收到 readiness
+纠正反馈后的表现仍未验证。
+复演默认使用 fresh controlled、独立数据库及独立 Web 输出；旧真实授权已到期，不能沿用。
+
+## 分阶段历史工程记录
+
+以下保留各阶段的原有技术说明、命令与日期检查点。它们用于查实现演进和历史证据；
+是否适用于今天的演示、验证范围和授权，均先核对[统一能力索引](docs/CAPABILITY-INDEX.md)。
+
+<a id="s3-组合入口与-s4-工程验证"></a>
+
+## S3 组合入口与 S4 工程验证（2026-11-09 历史）
+
+普通需求继续使用 `/api/v1/planning-requests`。组合知识资料、问题/部分答案、整体复核与候选
+记忆时，装配方显式注册 `engine_version="planning-engine.s3"`、
+`protocol_version="planning.s2.v1"` 的 test profile，并传入受控任务/Reviewer adapter。
+`create_app(..., planning_embedding_directory=Path(...))` 指向事先准备的固定本地模型目录；
+程序不会自动下载。现有默认 profile、旧 Report/Impact/replay 入口及 S1/S2 协议保持兼容。
+
+受理正文的 `documents` 可携带获授权的 Markdown/TXT 本地路径与唯一 `document_key`。
+Git 和文档原文在输入中固定；磁盘后来变化不会替换已接受的正文。显式 `/refresh` 才产生
+新 input。S3 工具包含 `read_document`、`directory`、`build_index` 和三模式 `retrieve`；
+API 另提供 `/index-preview`、`/index`、`/directory`、`/retrieval` 及项目级
+`/api/v1/projects/{project_id}/project-rules`、`/knowledge` 查询/显式变更接口。
+具体字段与边界以认证后的 OpenAPI 为准，所有受理/控制写入仍使用既有幂等键和期望版本。
+
+检索结果保持 `answer_status=not_determined`，不自动采用。候选的 retrieved/projected 与
+adopted/rejected 分别留事件；采用必须先接受当前出处原文，拒绝必须给出理由。
+候选不成为正式规则，NOT_RUN 不成为成功经验。规则变化使旧 basis 过期，GET 不自动派工，
+需显式继续并整体复核。历史版本列表标示 current/historical；单项 JSON/Markdown 返回
+同一不可变 plan，结合列表和当前请求状态判断适用性。
+
+checkout 内的组合工程故事复用测试夹具，需 dev 与 retrieval optional 依赖及已准备的固定模型：
+
+```powershell
+uv run --offline --no-sync python scripts/planning/demo_s4_offline.py `
+  --output <尚不存在的工程产物目录> --model <固定本地模型目录>
+```
+
+它保存真实 API、共享 Worker、SQLite、原文接受、重启接续、两批答案、同 SHA 复核与历史
+JSON/Markdown 的工程轨迹。任务模型和 Reviewer 为受控替身；业务语义、真实任务质量与 ROI
+为 NOT_RUN。`specflow run` CLI 继续提供 legacy/multi-agent 报告流水线，未新增 planning
+CLI；上述脚本是 checkout 工程演示入口。S4 当前验证范围见
+[冻结任务](docs/tasks/CR02-P2-S4-INTEGRATION.md)。本轮S4冻结P2工程整合已通过独立定点复核与最终三门禁；
+完整结果及真实业务未执行边界见[S4工程报告](docs/reports/CR02-P2-S4-INTEGRATION-2026-11-09.md)。
+
+<a id="慢准备准入与http资源ab工程切片"></a>
+
+## 慢准备准入与HTTP资源（2026-11-08 A+B历史切片）
+
+app级慢资料准备默认2执行/4等待/2秒排队，`PreparationLimits`可显式配置；GET、必要控制和
+已提交幂等响应使用轻量通道。满额429、未开始排队超时503分开，已开始同步工作不会因调用方
+取消而提前释放配额。关闭grace超时只显示draining，物理工作结束后才清理所属资源；不承诺
+强杀任意同步线程，也不声称自定义AnyIO limiter是独立物理线程池。
+
+`OpenAIReviewAdapter`复用单个同步HTTPX Client及1连接/1保活/30秒保活Limits；逐次请求仍做
+profile/model绑定及guard记账，无隐式POST重试，不传播Set-Cookie。独立使用请显式`close()`或
+上下文管理；活动请求期间close返回false/draining，真实返回后自动完成关闭，可`wait_closed()`。
+外部注入transport由调用方持有，不被adapter误关。`create_app`默认不接管外部adapter生命周期；
+本实例专属adapter可设置`contract_review_adapter_owned=True`，关闭顺序为准备quiesced→Worker
+收尾→所属HTTP资源closed→锁/engine。checkout的review_runtime装配默认接管本实例adapter，
+共享使用者须显式`adapter_owned=False`并自行收尾。
+
+容量与loopback TCP证据见[A+B工程报告](docs/reports/CR02-RESOURCE-ISOLATION-HTTP-REUSE-2026-11-08.md)，
+仅证明受控条件下隔离/复用，不构成生产SLA或提速百分比。S3主线在本切片完成后接回。
+
+<a id="s2-澄清与变更接续离线工程"></a>
+
+## S2 澄清与变更接续（2026-11-08 离线工程历史）
+
+显式注册 `planning-engine.s2` / `planning.s2.v1` 的test profile后，同一planning入口支持
+独立问题、部分答案、新需求输入、持久pending及整体复核。S1配置协议和历史查询保持。
+`GET /{id}/questions` 不依赖已发布报告；`GET /{id}/progress` 返回phase、问题、待办与复核去向。
+`POST /{id}/answers`、`/revisions` 以及 `/pause|cancel|resume|restart` 都携带
+`expected_input_id`、`expected_control_version`、`Idempotency-Key`，答案另带问题ID/修订。
+已提交的同键响应先重放，过期视图冲突返回当前版本并保留提交文本。
+
+新输入立即使旧current方案失效；后台Worker从持久pending领取最新输入，继续共用原调用、槽位
+和累计预算。`GET /{id}/plans` 及 `/plans/{plan_id}?format=json|markdown` 查询不可变历史。
+partial明确保留阻塞，有独立调查时不结束作业；complete要求整体复核与关键答案就绪，且经过
+有界Reviewer。任务信息ready不代表依赖任务已经执行，`execution_authorized=false`固定。
+
+暂停中可保存输入，取消后拒绝继续变更。restart为明确重做调查，返回新input/restart_id/原input及
+原因，保留答案、问题、复核责任和账本历史；它不清空UNKNOWN或费用。纯工程完整故事可运行：
+
+```powershell
+uv run python scripts/planning/demo_s2_offline.py --output <尚不存在的工程产物目录>
+```
+
+此checkout内演示复用测试驱动/固定Git夹具，需dev依赖；保存真实API/后台Worker的partial、
+两批答案、同SHA新需求、历史/当前方案、预算和完整事件。它不是Paperless业务试次，不调用
+真实Provider，业务语义与ROI为NOT_RUN。详见[S2工程报告](docs/reports/CR02-P2-S2-CLARIFICATION-REVISION-2026-11-08.md)。
+
+<a id="s1-离线配置方案2026-11-08"></a>
+
+## S1 离线配置方案（2026-11-08 历史）
+
+新增普通需求入口 `/api/v1/planning-requests`：不要求 API target/finding，使用完整固定 Git
+目录、分页搜索与按需正文，经 checkpoint、最多一次修订的内部复核后发布方案。
+`GET /{id}` 查询作业和累计预算；`GET /{id}/plan?format=json|markdown` 读取同一持久版本，
+`GET /{id}/events?after=0&limit=50` 分页读取事件；失败后 `POST /{id}/resume` 仅接续同一输入。
+创建和 resume 均需 `Idempotency-Key`，认证与来源允许根沿用现有 ApiSecurity。
+
+装配时显式配置 `planning_profiles={"offline-s1": {"profile_id": "offline-s1"}}`，并传入
+`execution_mode="test"` 的受控 adapter。S1 不接真实 Provider；未实现的 answers/revisions/
+pause/cancel/restart 等操作明确拒绝。`planning_read_only=True` 为理解 v8 数据的兼容保全模式，
+停止业务写入和派发，保留查询与原调用维护；不能用升级前备份覆盖已有新方案的活动库。
+
+完整 Paperless 固定 Git 的配置模板工程演示：
+
+```powershell
+uv run python scripts/planning/demo_offline.py --repository <完整固定Git仓库> `
+  --commit-sha fc29f3511f427e365a7d6fe19b232c13445b9343 --output <尚不存在的产物目录> `
+  --paperless-config --request-file <CONFIG_CONTROL_REQUEST.md>
+```
+
+模板动作来自完整源码静态检查，实际经过 API/Worker/工具与引用校验，输出具体 `/settings`
+设置、权限前提、Web/API/文档对象权限边界与零代码任务验收。它不证明模型自主定位或 N01/N02
+语义质量；没有启动 Paperless 或调用真实 Provider。范围、原始日志及结果见
+[S1工程报告](docs/reports/CR02-P2-S1-CONFIG-PLAN-2026-11-08.md)。
+
+<a id="current-main-line-cr02-contract-review"></a>
+
+## CR02 contract review（2026-11-07 历史检查点）
+
+CR02 is a read-only contract-review agent: given an API contract plus documentation,
+examples and implementation from one Git snapshot, it gathers evidence with bounded
+tools, applies explicitly adopted project rules, asks for a human decision when rules
+are ambiguous, and produces a report whose every conclusion cites material it actually read.
+
+Historical status (2026-11-07): the offline engineering gate at that checkpoint passed
+1994 tests. The live trial recorded then produced a report but did not meet all business
+criteria; its repair had not been rerun against a real model (`NOT_RUN`). This is a dated
+checkpoint, not the current Planning validation result. Further CR02 history is tracked
+in [CR02-CURRENT](docs/reports/CR02-CURRENT.md).
+Project memory here means **structured project-rule memory** (versioned rule publication,
+scope matching, frozen adoption, supersede/withdraw, history) — not semantic recall.
+
+Historical CR02 entry points (current navigation is in the [capability index](docs/CAPABILITY-INDEX.md)):
+
+1. [CR02-CURRENT](docs/reports/CR02-CURRENT.md): dated checkpoints and their permission boundaries.
+2. [Scope decision](docs/reports/CR02-SPRINT-SCOPE-DECISION.md): retained behavior and deferred work.
+3. [Offline F01 case](docs/reports/CR02-OFFLINE-ENGINEERING-CASE-2026-11-06.md): demonstration and evidence.
+4. [review_runtime.py](scripts/contract_review/review_runtime.py) →
+   [app_factory.py](src/specflow/app_factory.py) → [api.py](src/specflow/contract_review/api.py) →
+   [worker.py](src/specflow/contract_review/worker.py): assembly, HTTP boundary and execution.
+5. [Task for that checkpoint](docs/tasks/CR02-DECOUPLING-DEV-ENTRY.md) and
+   [verification report](docs/reports/CR02-DECOUPLING-DEV-ENTRY-2026-11-07.md).
+
+The historical F01 offline demonstration below needs no credentials. For the current
+Planning two-chain demonstration, use the guide linked in the capability index:
+
+```powershell
+$demoOutput = Join-Path $env:TEMP ("specflow-cr02-demo-" + [guid]::NewGuid().ToString("N"))
+uv run --offline --no-sync python scripts/contract_review/demo_offline_review.py --output $demoOutput
+```
+
+The command uses public F01 materials, an explicitly controlled adapter, the
+shared application factory and the actual API/Worker/SQLite workflow. It makes
+zero model HTTP requests. Its expected result is a `completed_degraded` report
+with `insufficient_evidence` findings and a `NOT_RUN` semantic verdict.
+Inspect `report.md`, `review-evidence.json`, `diagnosis/diagnosis.md` and
+`diagnosis/diagnosis.json` under `$demoOutput`; `run.json` records the execution
+result. Choose a new directory outside the checkout for each run. This
+checkout-based command requires Git and the F01 fixture commit in local history.
+
+The F01 pilot also uses `scripts/contract_review/review_runtime.py` for application
+assembly. Its CLI requires an explicit offset-aware window and one shared SQLite
+ledger for the whole sprint. The ledger reserves the trial ceiling before the
+local API starts and retains it when usage or shutdown cannot be verified. See
+[the budget report](docs/reports/CR02-SPRINT-BUDGET-2026-11-06.md) for setup,
+the offline verification evidence, and the historical pricing basis.
+
+The [reproducible F01 case](docs/reports/CR02-OFFLINE-ENGINEERING-CASE-2026-11-06.md)
+shows how to run the demo, score its archived evidence independently, and inspect
+the budget checks.
+
+For assembly/Provider-boundary changes, start with the focused offline checks:
+
+```powershell
+uv run --offline --no-sync pytest -v tests/test_cr02_import_boundary.py tests/contract_review/test_review_runtime.py tests/test_api_security.py tests/test_runs.py tests/test_openai_compatible_provider.py
+uv run --offline --no-sync pytest -v tests/contract_review/test_f01_pilot.py tests/contract_review/test_f01_end_to_end.py tests/contract_review/test_lifecycle_and_queue.py tests/contract_review/test_contract_classification.py
+```
+
+The final gate remains the whole suite plus Ruff and whitespace checks:
+
+```powershell
+uv run --offline --no-sync pytest -v
+uv run --offline --no-sync ruff check .
+uv run --offline --no-sync ruff format --check .
+git diff --check
+```
+
+Tests use synthetic credentials and block real Provider HTTP. To reproduce the recorded
+isolated run when Provider settings are inherited, unset only `SPECFLOW_LLM_BASE_URL`,
+`SPECFLOW_LLM_API_KEY`, `SPECFLOW_LLM_MODEL`, `SPECFLOW_LLM_TIMEOUT_SECONDS` in the test
+child process; disable external pytest plugins and bytecode. See the report for exact logs.
+
+This first decoupling batch keeps one application factory/lifespan. CR02 scripts call
+`specflow.app_factory.create_app(..., include_run_api=False)` through `review_runtime`;
+Project, authentication and existing database migrations remain shared. The default
+`specflow.main:app` and `specflow.main.create_app(...)` retain the historical Run API and
+startup recovery. Provider configuration no longer imports the old client; explicit public
+client imports remain compatible. Historical legacy/six-agent functionality is retained.
+
+Sprint design and plan: `docs/superpowers/specs/2026-11-05-interview-sprint-eval-memory-design.md`,
+`docs/superpowers/plans/2026-11-06-cr02-interview-sprint.md`. The sections below describe the
+v1.x repository-analysis pipelines, which are frozen as a historical baseline.
+
+## v1.x historical baseline (still supported)
+
+**Historical v1.x release checkpoint: v1.1.1 (unreleased).** Its recorded published release
 remains **v1.0.1** at `a4fc16c` (metadata and CI reconciliation following the
 merged v1.0.0 portfolio release). The v1.1.1 candidate adds release-truth
 verification, a mock-only human-in-the-loop change-review decision slice, and
 the T-069 security-boundary remediation.
-See [CHANGELOG.md](CHANGELOG.md) and [current resume evidence](docs/resume/current-resume-evidence.md).
+See [CHANGELOG.md](CHANGELOG.md) and [v1.x resume evidence](docs/resume/current-resume-evidence.md).
 
 A controlled multi-agent repository-analysis system for local Python projects.
 It turns a requirement plus read-only repository evidence into structured
 analysis, a technical plan, test strategy, risk review and auditable artifacts.
 The orchestration is built from scratch without LangGraph or agent frameworks.
 
-## Highlights
+### Historical capabilities
 
 - **6-agent fixed topology** with Coordinator-driven deterministic orchestration
 - **Parallel specialist execution** — Design, Test Strategy, and Risk Review run concurrently
@@ -29,7 +249,9 @@ The orchestration is built from scratch without LangGraph or agent frameworks.
 - **Reproducible benchmark** — 12 committed mock cases with a normalized artifact-contract baseline
 - **Change-review decision loop** — a reviewer can inspect a bounded completed-Run package and append an unverified `accepted` or `needs_changes` rationale without changing execution state
 
-## Quick start
+### Historical CLI quick start
+
+以下保留历史 CLI 用法；真实调用示例不构成新授权。当前受控演示按[统一能力索引](docs/CAPABILITY-INDEX.md)所链接的指南进行。
 
 ```powershell
 # Legacy linear pipeline (default)
@@ -66,7 +288,9 @@ from the separately documented M6 execution records and their schema limits. For
 walkthrough, use `docs/demo/specflow-three-minute-talk.md`; the current resume
 copy is in `docs/resume/specflow-resume-v0.md`.
 
-## Current milestone
+<a id="current-milestone"></a>
+
+## Historical v1.x milestone
 
 **M8 independent-review remediation — CLOSED and released to `main` in v1.0.0.** The follow-up T-040
 and T-041 work adds RuntimeGuard budget enforcement and strict inter-agent
@@ -368,6 +592,64 @@ authorization, a shared rate limiter, and a job queue instead of synchronous
 in-request execution.
 
 ## Verification
+
+Use three levels of feedback in the current delivery batch:
+
+- **Development fast check:** run the new or failed node, directly affected
+  call-chain tests, and public existing consumers of the changed contract. For example, changes to
+  `protocol_feedback` must include the existing S4 format-correction tests.
+- **Package check:** run the affected call-chain modules and their source,
+  permission, persistence, lifecycle, and compatibility boundaries.
+- **Formal delivery:** adjacent changes for the same delivery goal first pass
+  their necessary targeted checks, then form one frozen stable batch for the
+  complete suite and both Ruff checks below. Do not repeat a full run after each
+  small internal step. Fast and package checks do not replace this gate.
+
+Prefer native pytest file/node selection and argument files. Parameterized node
+instances can be checked with `--collect-only -q`; keep the same assertions,
+parameters, and physical timeouts. This batch's example lists and measured
+results are recorded in
+`C:/Users/50469/Documents/Codex/2026-11-10/specflow-p3-test-feedback-speed/entrypoints/`.
+For example, from this checkout:
+
+```powershell
+uv run --no-sync pytest -q "@C:/Users/50469/Documents/Codex/2026-11-10/specflow-p3-test-feedback-speed/entrypoints/dev-fast.txt"
+uv run --no-sync pytest -q "@C:/Users/50469/Documents/Codex/2026-11-10/specflow-p3-test-feedback-speed/entrypoints/package-related.txt"
+```
+
+Each development check should use a list selected for its actual change; these
+example lists are not an automatic test selector. A failed formal gate is kept
+as evidence. After repairing its failed and affected tests, decide whether a
+new full run is needed from the change risk and unresolved concerns; if it is not
+rerun, state exactly which snapshot the completed full run covered and do not
+describe the final version as fully green. Documentation, archival, and other
+no-code updates on the same verified product snapshot do not mechanically
+trigger another full run. Report typical development feedback time separately
+from the formal full-suite duration.
+
+Preserve real thread, process, and recovery timeouts according to their
+engineering meaning; do not replace them with one blanket ten-second limit.
+Budget, UNKNOWN liability, cancellation, recovery, permission, and isolation
+from an old executor remain required boundaries at every level.
+
+Optimize the elapsed time from starting a reliable change to satisfying its
+delivery gate, not just one test or setup phase. Record cycle start/end, stages,
+full-run reasons/counts, rework and incidental failures. Without a matched
+change-cycle baseline, report the measured test subsets and do not claim a
+whole delivery-cycle improvement. Documentation, formatting and closeout are
+validated according to their actual behavior impact, not their file extension.
+Reuse a previous green gate only when runtime source, tests and pytest
+configuration are verifiably the same recorded snapshot; validate changed
+command examples separately. Otherwise the final full gate remains pending.
+
+The 2026-11-10 feedback experiment retained these native selection rules. Its
+lazy memory-scenario fixture was rejected and restored after both module-order
+comparisons regressed. One ordinary two-process comparison on a fixed 91-node
+candidate took 79.31 s versus 96.55 s serial; this is one subset observation,
+not a full-suite or delivery-cycle speedup. Timing-sensitive process/TCP tests
+remain in a separate serial batch. The evidence directory above records exact
+groups, resource audit, all results, and unchanged runtime snapshot checks;
+parallel execution is not enabled by default.
 
 ```powershell
 uv run pytest -v

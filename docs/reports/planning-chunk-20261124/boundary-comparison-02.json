@@ -1,0 +1,1181 @@
+{
+  "schema_version": "planning-chunk-comparison.v2",
+  "strategy": "planning-chunks.v2",
+  "fixture_sha256": "9c9235bcdd59c5753baf77ccdbb774e6b03547f03ec89972ea3fc74cb9400493",
+  "scope": "synthetic boundary engineering cases; not frozen semantic Dev/Holdout",
+  "tokenizer_hash": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",
+  "metrics": {
+    "legacy": {
+      "units": 18,
+      "over_budget": 16,
+      "over_budget_ratio": 0.8888888888888888,
+      "max_tokens_including_specials": 1668,
+      "payload_tokens": 5154,
+      "payload_tokens_retained_by_128_limit": 2131,
+      "payload_token_coverage": 0.413465269693442,
+      "uncovered_nonwhitespace_characters": 0,
+      "overlap_characters": 0,
+      "synthetic_unit_and_vector_json_bytes": 170203
+    },
+    "new": {
+      "units": 72,
+      "over_budget": 0,
+      "over_budget_ratio": 0.0,
+      "max_tokens_including_specials": 128,
+      "payload_tokens": 5166,
+      "payload_tokens_retained_by_128_limit": 5166,
+      "payload_token_coverage": 1.0,
+      "uncovered_nonwhitespace_characters": 0,
+      "overlap_characters": 0,
+      "unit_growth_ratio": 4.0,
+      "synthetic_unit_and_vector_json_bytes": 616278
+    }
+  },
+  "chunking_seconds": {
+    "legacy": 0.0001601999974809587,
+    "new": 0.04431169998133555
+  },
+  "model_load_seconds": 0.9606461999937892,
+  "encode_seconds": {
+    "legacy": 0.47982969996519387,
+    "new": 1.7965737000340596
+  },
+  "timing_limit": "one sequential observed pass, legacy first; not a performance benchmark",
+  "product_rank_source_sha256": "4d69a51992d9416d04dd2d1e0bf390b6cfa32e88d618442200424c2f529f3043",
+  "product_rank_scope": "actual rank() only; fixed BM25/RRF constants; no API/DB execution",
+  "boundary_query_results": [
+    {
+      "id": "tail-veto",
+      "required_original_spans": [
+        {
+          "path": "src/payment.py",
+          "start_offset": 1519,
+          "end_offset": 1624
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": false,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 289,
+          "units_selected": 3,
+          "unique_sources_selected": 3,
+          "required_source_span_coverage": false
+        },
+        "relevant_units": [
+          {
+            "rank": 15,
+            "score": 0.06558431023508354,
+            "path": "src/payment.py",
+            "start_offset": 875,
+            "end_offset": 1644,
+            "start_line": 20,
+            "end_line": 36,
+            "tokens_including_specials": 223,
+            "original_text": "    budget -= item_cost_18  # accounting step\n    budget -= item_cost_19  # accounting step\n    budget -= item_cost_20  # accounting step\n    budget -= item_cost_21  # accounting step\n    budget -= item_cost_22  # accounting step\n    budget -= item_cost_23  # accounting step\n    budget -= item_cost_24  # accounting step\n    budget -= item_cost_25  # accounting step\n    budget -= item_cost_26  # accounting step\n    budget -= item_cost_27  # accounting step\n    budget -= item_cost_28  # accounting step\n    budget -= item_cost_29  # accounting step\n    budget -= item_cost_30  # accounting step\n    budget -= item_cost_31  # accounting step\n    if amount > budget and not explicit_approval:\n        return \"DENY_PAYMENT_WITHOUT_EXPLICIT_APPROVAL\"\n    return \"ALLOW\"\n"
+          }
+        ],
+        "top3": [
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 144
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 2609,
+            "end_offset": 2868
+          },
+          {
+            "path": "src/crlf.py",
+            "start_offset": 0,
+            "end_offset": 710
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 497,
+          "units_selected": 17,
+          "unique_sources_selected": 5,
+          "required_source_span_coverage": true
+        },
+        "relevant_units": [
+          {
+            "rank": 2,
+            "score": 0.34250378780594415,
+            "path": "src/payment.py",
+            "start_offset": 1381,
+            "end_offset": 1644,
+            "start_line": 31,
+            "end_line": 36,
+            "tokens_including_specials": 80,
+            "original_text": "    budget -= item_cost_29  # accounting step\n    budget -= item_cost_30  # accounting step\n    budget -= item_cost_31  # accounting step\n    if amount > budget and not explicit_approval:\n        return \"DENY_PAYMENT_WITHOUT_EXPLICIT_APPROVAL\"\n    return \"ALLOW\"\n"
+          }
+        ],
+        "top3": [
+          {
+            "path": "notes/multilingual.txt",
+            "start_offset": 3200,
+            "end_offset": 3222
+          },
+          {
+            "path": "src/payment.py",
+            "start_offset": 1381,
+            "end_offset": 1644
+          },
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 69,
+            "end_offset": 144
+          }
+        ]
+      },
+      "product_rank": {
+        "legacy": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 477,
+              "units_selected": 2,
+              "unique_sources_selected": 1,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 11.916770287643073,
+                "path": "src/payment.py",
+                "start_offset": 875,
+                "end_offset": 1644,
+                "start_line": 20,
+                "end_line": 36,
+                "tokens_including_specials": 223,
+                "original_text": "    budget -= item_cost_18  # accounting step\n    budget -= item_cost_19  # accounting step\n    budget -= item_cost_20  # accounting step\n    budget -= item_cost_21  # accounting step\n    budget -= item_cost_22  # accounting step\n    budget -= item_cost_23  # accounting step\n    budget -= item_cost_24  # accounting step\n    budget -= item_cost_25  # accounting step\n    budget -= item_cost_26  # accounting step\n    budget -= item_cost_27  # accounting step\n    budget -= item_cost_28  # accounting step\n    budget -= item_cost_29  # accounting step\n    budget -= item_cost_30  # accounting step\n    budget -= item_cost_31  # accounting step\n    if amount > budget and not explicit_approval:\n        return \"DENY_PAYMENT_WITHOUT_EXPLICIT_APPROVAL\"\n    return \"ALLOW\"\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "src/payment.py",
+                "start_offset": 875,
+                "end_offset": 1644
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 0,
+                "end_offset": 875
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 0,
+                "end_offset": 7119
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 332,
+              "units_selected": 2,
+              "unique_sources_selected": 2,
+              "required_source_span_coverage": false
+            },
+            "relevant_units": [
+              {
+                "rank": 3,
+                "score": 0.029726775956284153,
+                "path": "src/payment.py",
+                "start_offset": 875,
+                "end_offset": 1644,
+                "start_line": 20,
+                "end_line": 36,
+                "tokens_including_specials": 223,
+                "original_text": "    budget -= item_cost_18  # accounting step\n    budget -= item_cost_19  # accounting step\n    budget -= item_cost_20  # accounting step\n    budget -= item_cost_21  # accounting step\n    budget -= item_cost_22  # accounting step\n    budget -= item_cost_23  # accounting step\n    budget -= item_cost_24  # accounting step\n    budget -= item_cost_25  # accounting step\n    budget -= item_cost_26  # accounting step\n    budget -= item_cost_27  # accounting step\n    budget -= item_cost_28  # accounting step\n    budget -= item_cost_29  # accounting step\n    budget -= item_cost_30  # accounting step\n    budget -= item_cost_31  # accounting step\n    if amount > budget and not explicit_approval:\n        return \"DENY_PAYMENT_WITHOUT_EXPLICIT_APPROVAL\"\n    return \"ALLOW\"\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "docs/access.md",
+                "start_offset": 2609,
+                "end_offset": 2868
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 0,
+                "end_offset": 875
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 875,
+                "end_offset": 1644
+              }
+            ]
+          }
+        },
+        "new": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 476,
+              "units_selected": 8,
+              "unique_sources_selected": 3,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 17.229527163483418,
+                "path": "src/payment.py",
+                "start_offset": 1381,
+                "end_offset": 1644,
+                "start_line": 31,
+                "end_line": 36,
+                "tokens_including_specials": 80,
+                "original_text": "    budget -= item_cost_29  # accounting step\n    budget -= item_cost_30  # accounting step\n    budget -= item_cost_31  # accounting step\n    if amount > budget and not explicit_approval:\n        return \"DENY_PAYMENT_WITHOUT_EXPLICIT_APPROVAL\"\n    return \"ALLOW\"\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "src/payment.py",
+                "start_offset": 1381,
+                "end_offset": 1644
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 0,
+                "end_offset": 417
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 6674,
+                "end_offset": 7119
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 464,
+              "units_selected": 12,
+              "unique_sources_selected": 6,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 0.03252247488101534,
+                "path": "src/payment.py",
+                "start_offset": 1381,
+                "end_offset": 1644,
+                "start_line": 31,
+                "end_line": 36,
+                "tokens_including_specials": 80,
+                "original_text": "    budget -= item_cost_29  # accounting step\n    budget -= item_cost_30  # accounting step\n    budget -= item_cost_31  # accounting step\n    if amount > budget and not explicit_approval:\n        return \"DENY_PAYMENT_WITHOUT_EXPLICIT_APPROVAL\"\n    return \"ALLOW\"\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "src/payment.py",
+                "start_offset": 1381,
+                "end_offset": 1644
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 2800,
+                "end_offset": 2868
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 0,
+                "end_offset": 417
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "longline-tail",
+      "required_original_spans": [
+        {
+          "path": "notes/longline.txt",
+          "start_offset": 7050,
+          "end_offset": 7119
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": false,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 466,
+          "units_selected": 3,
+          "unique_sources_selected": 2,
+          "required_source_span_coverage": false
+        },
+        "relevant_units": [
+          {
+            "rank": 10,
+            "score": 0.18064028388715925,
+            "path": "notes/longline.txt",
+            "start_offset": 0,
+            "end_offset": 7119,
+            "start_line": 1,
+            "end_line": 1,
+            "tokens_including_specials": 1668,
+            "original_text": "Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. FINAL_CONDITION: manual approval is mandatory for production release."
+          }
+        ],
+        "top3": [
+          {
+            "path": "docs/access.md",
+            "start_offset": 1717,
+            "end_offset": 2609
+          },
+          {
+            "path": "src/crlf.py",
+            "start_offset": 0,
+            "end_offset": 710
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 2609,
+            "end_offset": 2868
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": true,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 477,
+          "units_selected": 15,
+          "unique_sources_selected": 4,
+          "required_source_span_coverage": true
+        },
+        "relevant_units": [
+          {
+            "rank": 4,
+            "score": 0.3601754662571086,
+            "path": "notes/longline.txt",
+            "start_offset": 6674,
+            "end_offset": 7119,
+            "start_line": 1,
+            "end_line": 1,
+            "tokens_including_specials": 106,
+            "original_text": "Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. FINAL_CONDITION: manual approval is mandatory for production release."
+          }
+        ],
+        "top3": [
+          {
+            "path": "notes/multilingual.txt",
+            "start_offset": 3200,
+            "end_offset": 3222
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 765,
+            "end_offset": 833
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 1581,
+            "end_offset": 1649
+          }
+        ]
+      },
+      "product_rank": {
+        "legacy": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 0,
+              "units_selected": 0,
+              "unique_sources_selected": 0,
+              "required_source_span_coverage": false
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 5.219930642516577,
+                "path": "notes/longline.txt",
+                "start_offset": 0,
+                "end_offset": 7119,
+                "start_line": 1,
+                "end_line": 1,
+                "tokens_including_specials": 1668,
+                "original_text": "Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. FINAL_CONDITION: manual approval is mandatory for production release."
+              }
+            ],
+            "top3": [
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 0,
+                "end_offset": 7119
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 2609,
+                "end_offset": 2868
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 875,
+                "end_offset": 1644
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 78,
+              "units_selected": 1,
+              "unique_sources_selected": 1,
+              "required_source_span_coverage": false
+            },
+            "relevant_units": [
+              {
+                "rank": 2,
+                "score": 0.030679156908665108,
+                "path": "notes/longline.txt",
+                "start_offset": 0,
+                "end_offset": 7119,
+                "start_line": 1,
+                "end_line": 1,
+                "tokens_including_specials": 1668,
+                "original_text": "Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. FINAL_CONDITION: manual approval is mandatory for production release."
+              }
+            ],
+            "top3": [
+              {
+                "path": "docs/access.md",
+                "start_offset": 2609,
+                "end_offset": 2868
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 0,
+                "end_offset": 7119
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 0,
+                "end_offset": 875
+              }
+            ]
+          }
+        },
+        "new": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 385,
+              "units_selected": 4,
+              "unique_sources_selected": 3,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 20.447060462591082,
+                "path": "notes/longline.txt",
+                "start_offset": 6674,
+                "end_offset": 7119,
+                "start_line": 1,
+                "end_line": 1,
+                "tokens_including_specials": 106,
+                "original_text": "Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. FINAL_CONDITION: manual approval is mandatory for production release."
+              }
+            ],
+            "top3": [
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 6674,
+                "end_offset": 7119
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 1381,
+                "end_offset": 1644
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 2582,
+                "end_offset": 2799
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 508,
+              "units_selected": 11,
+              "unique_sources_selected": 4,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 0.032018442622950824,
+                "path": "notes/longline.txt",
+                "start_offset": 6674,
+                "end_offset": 7119,
+                "start_line": 1,
+                "end_line": 1,
+                "tokens_including_specials": 106,
+                "original_text": "Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. Routine workflow observations must be audited. FINAL_CONDITION: manual approval is mandatory for production release."
+              }
+            ],
+            "top3": [
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 6674,
+                "end_offset": 7119
+              },
+              {
+                "path": "src/payment.py",
+                "start_offset": 1381,
+                "end_offset": 1644
+              },
+              {
+                "path": "notes/multilingual.txt",
+                "start_offset": 3200,
+                "end_offset": 3222
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "markdown-fence",
+      "required_original_spans": [
+        {
+          "path": "docs/access.md",
+          "start_offset": 2744,
+          "end_offset": 2794
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 433,
+          "units_selected": 3,
+          "unique_sources_selected": 1,
+          "required_source_span_coverage": true
+        },
+        "relevant_units": [
+          {
+            "rank": 3,
+            "score": 0.2860120138980395,
+            "path": "docs/access.md",
+            "start_offset": 2609,
+            "end_offset": 2868,
+            "start_line": 52,
+            "end_line": 62,
+            "tokens_including_specials": 78,
+            "original_text": "validate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nif role != \"security_reviewer\":\n    deny_release()\n```\n\n# Exceptions\nOnly an explicit signed exception changes this policy.\n"
+          }
+        ],
+        "top3": [
+          {
+            "path": "docs/access.md",
+            "start_offset": 1717,
+            "end_offset": 2609
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 0,
+            "end_offset": 833
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 2609,
+            "end_offset": 2868
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": false,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 462,
+          "units_selected": 16,
+          "unique_sources_selected": 4,
+          "required_source_span_coverage": false
+        },
+        "relevant_units": [
+          {
+            "rank": 19,
+            "score": 0.26873481510154906,
+            "path": "docs/access.md",
+            "start_offset": 2582,
+            "end_offset": 2799,
+            "start_line": 51,
+            "end_line": 59,
+            "tokens_including_specials": 75,
+            "original_text": "validate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nif role != \"security_reviewer\":\n    deny_release()\n```\n"
+          }
+        ],
+        "top3": [
+          {
+            "path": "docs/access.md",
+            "start_offset": 765,
+            "end_offset": 833
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 1581,
+            "end_offset": 1649
+          },
+          {
+            "path": "notes/multilingual.txt",
+            "start_offset": 3200,
+            "end_offset": 3222
+          }
+        ]
+      },
+      "product_rank": {
+        "legacy": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 78,
+              "units_selected": 1,
+              "unique_sources_selected": 1,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 10.981635506257637,
+                "path": "docs/access.md",
+                "start_offset": 2609,
+                "end_offset": 2868,
+                "start_line": 52,
+                "end_line": 62,
+                "tokens_including_specials": 78,
+                "original_text": "validate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nif role != \"security_reviewer\":\n    deny_release()\n```\n\n# Exceptions\nOnly an explicit signed exception changes this policy.\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "docs/access.md",
+                "start_offset": 2609,
+                "end_offset": 2868
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 0,
+                "end_offset": 7119
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 78,
+              "units_selected": 1,
+              "unique_sources_selected": 1,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 0.032266458495966696,
+                "path": "docs/access.md",
+                "start_offset": 2609,
+                "end_offset": 2868,
+                "start_line": 52,
+                "end_line": 62,
+                "tokens_including_specials": 78,
+                "original_text": "validate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nif role != \"security_reviewer\":\n    deny_release()\n```\n\n# Exceptions\nOnly an explicit signed exception changes this policy.\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "docs/access.md",
+                "start_offset": 2609,
+                "end_offset": 2868
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 0,
+                "end_offset": 7119
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 1717,
+                "end_offset": 2609
+              }
+            ]
+          }
+        },
+        "new": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 501,
+              "units_selected": 5,
+              "unique_sources_selected": 2,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 12.59084276770035,
+                "path": "docs/access.md",
+                "start_offset": 2582,
+                "end_offset": 2799,
+                "start_line": 51,
+                "end_line": 59,
+                "tokens_including_specials": 75,
+                "original_text": "validate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nif role != \"security_reviewer\":\n    deny_release()\n```\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "docs/access.md",
+                "start_offset": 2582,
+                "end_offset": 2799
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 6674,
+                "end_offset": 7119
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 444,
+                "end_offset": 889
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 436,
+              "units_selected": 7,
+              "unique_sources_selected": 3,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 2,
+                "score": 0.029051670471052088,
+                "path": "docs/access.md",
+                "start_offset": 2582,
+                "end_offset": 2799,
+                "start_line": 51,
+                "end_line": 59,
+                "tokens_including_specials": 75,
+                "original_text": "validate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nvalidate_scope(project_id)\nif role != \"security_reviewer\":\n    deny_release()\n```\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 6674,
+                "end_offset": 7119
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 2582,
+                "end_offset": 2799
+              },
+              {
+                "path": "notes/longline.txt",
+                "start_offset": 5784,
+                "end_offset": 6229
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cross-functions",
+      "required_original_spans": [
+        {
+          "path": "src/adjacent.py",
+          "start_offset": 35,
+          "end_offset": 67
+        },
+        {
+          "path": "src/adjacent.py",
+          "start_offset": 112,
+          "end_offset": 143
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 396,
+          "units_selected": 3,
+          "unique_sources_selected": 2,
+          "required_source_span_coverage": true
+        },
+        "relevant_units": [
+          {
+            "rank": 1,
+            "score": 0.5629857110530859,
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 144,
+            "start_line": 1,
+            "end_line": 5,
+            "tokens_including_specials": 41,
+            "original_text": "def require_identity(project):\n    return project.owner is not None\n\ndef require_permission(project, user):\n    return project.owner == user.id\n"
+          }
+        ],
+        "top3": [
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 144
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 1717,
+            "end_offset": 2609
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 0,
+            "end_offset": 833
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "fixed_candidate_text_budget": {
+          "max_tokens_including_specials_per_unit": 512,
+          "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+          "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+          "tokens_spent": 422,
+          "units_selected": 13,
+          "unique_sources_selected": 3,
+          "required_source_span_coverage": true
+        },
+        "relevant_units": [
+          {
+            "rank": 1,
+            "score": 0.5937903464150063,
+            "path": "src/adjacent.py",
+            "start_offset": 69,
+            "end_offset": 144,
+            "start_line": 4,
+            "end_line": 5,
+            "tokens_including_specials": 23,
+            "original_text": "def require_permission(project, user):\n    return project.owner == user.id\n"
+          },
+          {
+            "rank": 2,
+            "score": 0.5428850590327136,
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 69,
+            "start_line": 1,
+            "end_line": 3,
+            "tokens_including_specials": 20,
+            "original_text": "def require_identity(project):\n    return project.owner is not None\n\n"
+          }
+        ],
+        "top3": [
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 69,
+            "end_offset": 144
+          },
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 69
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 765,
+            "end_offset": 833
+          }
+        ]
+      },
+      "product_rank": {
+        "legacy": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 372,
+              "units_selected": 3,
+              "unique_sources_selected": 2,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 13.303690944930093,
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 144,
+                "start_line": 1,
+                "end_line": 5,
+                "tokens_including_specials": 41,
+                "original_text": "def require_identity(project):\n    return project.owner is not None\n\ndef require_permission(project, user):\n    return project.owner == user.id\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 144
+              },
+              {
+                "path": "src/crlf.py",
+                "start_offset": 710,
+                "end_offset": 1362
+              },
+              {
+                "path": "src/crlf.py",
+                "start_offset": 0,
+                "end_offset": 710
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 396,
+              "units_selected": 3,
+              "unique_sources_selected": 2,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 0.03278688524590164,
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 144,
+                "start_line": 1,
+                "end_line": 5,
+                "tokens_including_specials": 41,
+                "original_text": "def require_identity(project):\n    return project.owner is not None\n\ndef require_permission(project, user):\n    return project.owner == user.id\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 144
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 1717,
+                "end_offset": 2609
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 0,
+                "end_offset": 833
+              }
+            ]
+          }
+        },
+        "new": {
+          "keyword": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 461,
+              "units_selected": 8,
+              "unique_sources_selected": 3,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 12.490973745634951,
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 69,
+                "start_line": 1,
+                "end_line": 3,
+                "tokens_including_specials": 20,
+                "original_text": "def require_identity(project):\n    return project.owner is not None\n\n"
+              },
+              {
+                "rank": 2,
+                "score": 9.990336760064153,
+                "path": "src/adjacent.py",
+                "start_offset": 69,
+                "end_offset": 144,
+                "start_line": 4,
+                "end_line": 5,
+                "tokens_including_specials": 23,
+                "original_text": "def require_permission(project, user):\n    return project.owner == user.id\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 69
+              },
+              {
+                "path": "src/adjacent.py",
+                "start_offset": 69,
+                "end_offset": 144
+              },
+              {
+                "path": "src/crlf.py",
+                "start_offset": 560,
+                "end_offset": 1100
+              }
+            ]
+          },
+          "hybrid": {
+            "top3_source_span_coverage": true,
+            "top5_source_span_coverage": true,
+            "fixed_candidate_text_budget": {
+              "max_tokens_including_specials_per_unit": 512,
+              "policy": "ranked whole-unit prefix; stop before next unit exceeds total 512; no truncation",
+              "formal_original_read_cost": "not_measured; candidate text is not citable evidence",
+              "tokens_spent": 410,
+              "units_selected": 8,
+              "unique_sources_selected": 3,
+              "required_source_span_coverage": true
+            },
+            "relevant_units": [
+              {
+                "rank": 1,
+                "score": 0.03252247488101534,
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 69,
+                "start_line": 1,
+                "end_line": 3,
+                "tokens_including_specials": 20,
+                "original_text": "def require_identity(project):\n    return project.owner is not None\n\n"
+              },
+              {
+                "rank": 2,
+                "score": 0.03252247488101534,
+                "path": "src/adjacent.py",
+                "start_offset": 69,
+                "end_offset": 144,
+                "start_line": 4,
+                "end_line": 5,
+                "tokens_including_specials": 23,
+                "original_text": "def require_permission(project, user):\n    return project.owner == user.id\n"
+              }
+            ],
+            "top3": [
+              {
+                "path": "src/adjacent.py",
+                "start_offset": 0,
+                "end_offset": 69
+              },
+              {
+                "path": "src/adjacent.py",
+                "start_offset": 69,
+                "end_offset": 144
+              },
+              {
+                "path": "docs/access.md",
+                "start_offset": 1649,
+                "end_offset": 2194
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "semantic_dev": "not_run",
+  "product_integration": "not_run; pre-handoff isolated draft",
+  "remote_provider_calls": 0,
+  "missing_reasons": []
+}

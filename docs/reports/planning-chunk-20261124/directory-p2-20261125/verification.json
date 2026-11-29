@@ -1,0 +1,41 @@
+{
+  "source": "existing actual tool results; logs re-read after reconnect; no checks rerun for documentation",
+  "actual_local_date": "2026-11-25",
+  "commands": [
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix.log; exit $LASTEXITCODE",
+      "process_exit_code": 1,
+      "result": "2 failed / 1 passed in 6.15s; one test-prefix assumption corrected before production fix",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix-02.log; exit $LASTEXITCODE",
+      "process_exit_code": 1,
+      "result": "2 failed / 1 passed in 5.24s; both failures reproduce overview tail overwrite",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix-02.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk tests/planning/test_chunking_integration.py::test_old_index_requires_explicit_rebuild_after_strategy_change tests/planning/test_s3_lifecycle.py::test_worker_retrieves_verifies_adopts_and_retirement_invalidates_index tests/planning/test_s3_qg_findings.py::test_cached_git_retrieval_and_directory_recheck_reduced_root_authorization 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/after-fix.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "result": "6 passed, 1 warning in 11.71s",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/after-fix.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m ruff check src/specflow/planning/retrieval.py tests/planning/test_chunking_integration.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-check.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "result": "All checks passed!",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-check.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m ruff format --check src/specflow/planning/retrieval.py tests/planning/test_chunking_integration.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-format.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "result": "2 files already formatted",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-format.log"
+    }
+  ]
+}

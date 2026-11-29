@@ -1,0 +1,117 @@
+{
+  "recorded_utc": "2026-11-24T12:48:37.944901+00:00",
+  "source": "actual tool execution results; no tests rerun to create this manifest",
+  "commands": [
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking.py tests/planning/test_embedding_budget.py tests/planning/test_chunking_integration.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/c3-new-tests-01.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "summary": "27 passed, 1 warning in 28.45s",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/c3-new-tests-01.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py tests/planning/test_s3.py tests/planning/test_s3_edges.py tests/planning/test_s3_faults.py tests/planning/test_s3_lifecycle.py tests/planning/test_s3_qg_findings.py tests/planning/test_s3_source_filters.py tests/planning/test_retrieval_report_measurement.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/c3-consumers-01.log; exit $LASTEXITCODE",
+      "process_exit_code": 1,
+      "summary": "3 failed, 31 passed, 1 warning in 93.44s; red retained",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/c3-consumers-01.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py tests/planning/test_s3.py tests/planning/test_s3_edges.py tests/planning/test_s3_faults.py tests/planning/test_s3_lifecycle.py tests/planning/test_s3_qg_findings.py tests/planning/test_s3_source_filters.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/c3-consumers-02.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "summary": "30 passed, 1 warning in 140.31s",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/c3-consumers-02.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe scripts/planning/evaluate_retrieval.py setup --root C:/Users/50469/Documents/Codex/2026-11-24/specflow-chunk-budget/product-dev-v2 --model C:/Users/50469/Documents/Codex/2026-11-08/specflow-s3-implementation/models/minilm-e8f8c211 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/dev-setup-01.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "summary": "physical 22 / selected 20 / encoder_called false",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/dev-setup-01.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe scripts/planning/evaluate_retrieval.py evaluate --root C:/Users/50469/Documents/Codex/2026-11-24/specflow-chunk-budget/product-dev-v2 --model C:/Users/50469/Documents/Codex/2026-11-08/specflow-s3-implementation/models/minilm-e8f8c211 --attempt chunk-v2-attempt-01 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/dev-evaluate-01.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "summary": "all original gates true; 72 endpoint requests",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/dev-evaluate-01.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m ruff check src/specflow/planning/chunking.py src/specflow/planning/embeddings.py src/specflow/planning/retrieval.py tests/planning/test_chunking.py tests/planning/test_embedding_budget.py tests/planning/test_chunking_integration.py tests/planning/test_s3_faults.py scripts/planning/evaluate_chunking.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/final-ruff-check.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "summary": "All checks passed!",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/final-ruff-check.log"
+    },
+    {
+      "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+      "command": ".venv/Scripts/python.exe -m ruff format --check src/specflow/planning/chunking.py src/specflow/planning/embeddings.py src/specflow/planning/retrieval.py tests/planning/test_chunking.py tests/planning/test_embedding_budget.py tests/planning/test_chunking_integration.py tests/planning/test_s3_faults.py scripts/planning/evaluate_chunking.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/final-ruff-format.log; exit $LASTEXITCODE",
+      "process_exit_code": 0,
+      "summary": "8 files already formatted",
+      "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/final-ruff-format.log"
+    }
+  ],
+  "follow_up_batches": [
+    {
+      "batch_id": "directory-p2-20261125",
+      "recorded_utc": "2026-11-25T01:17:02.109758+00:00",
+      "actual_local_date": "2026-11-25",
+      "scope": "P2 directory overview only; no Dev/full suite/model rerun",
+      "versions_file": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/post-fix-versions.json",
+      "bound_files": [
+        {
+          "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/retrieval.py",
+          "bytes": 30608,
+          "mtime_ns": 1795567482144621200,
+          "sha256": "4210a6a00f3d5fe5fb8f34acf8508c2718cc7e27b1464496f728347f51f909aa"
+        },
+        {
+          "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_chunking_integration.py",
+          "bytes": 15381,
+          "mtime_ns": 1795567436028896000,
+          "sha256": "6d631106f4fcad3320afa7831d5725dbbeb0c90894e9271d582e343ddec1eaed"
+        }
+      ],
+      "commands": [
+        {
+          "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+          "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix.log; exit $LASTEXITCODE",
+          "process_exit_code": 1,
+          "result": "2 failed / 1 passed in 6.15s; one test-prefix assumption corrected before production fix",
+          "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix.log"
+        },
+        {
+          "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+          "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix-02.log; exit $LASTEXITCODE",
+          "process_exit_code": 1,
+          "result": "2 failed / 1 passed in 5.24s; both failures reproduce overview tail overwrite",
+          "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/before-fix-02.log"
+        },
+        {
+          "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+          "command": ".venv/Scripts/python.exe -m pytest -q tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk tests/planning/test_chunking_integration.py::test_old_index_requires_explicit_rebuild_after_strategy_change tests/planning/test_s3_lifecycle.py::test_worker_retrieves_verifies_adopts_and_retirement_invalidates_index tests/planning/test_s3_qg_findings.py::test_cached_git_retrieval_and_directory_recheck_reduced_root_authorization 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/after-fix.log; exit $LASTEXITCODE",
+          "process_exit_code": 0,
+          "result": "6 passed, 1 warning in 11.71s",
+          "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/after-fix.log"
+        },
+        {
+          "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+          "command": ".venv/Scripts/python.exe -m ruff check src/specflow/planning/retrieval.py tests/planning/test_chunking_integration.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-check.log; exit $LASTEXITCODE",
+          "process_exit_code": 0,
+          "result": "All checks passed!",
+          "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-check.log"
+        },
+        {
+          "cwd": "C:/Users/50469/specflow-h04-f03-20261023",
+          "command": ".venv/Scripts/python.exe -m ruff format --check src/specflow/planning/retrieval.py tests/planning/test_chunking_integration.py 2>&1 | Tee-Object -FilePath docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-format.log; exit $LASTEXITCODE",
+          "process_exit_code": 0,
+          "result": "2 files already formatted",
+          "raw_log": "C:/Users/50469/specflow-h04-f03-20261023/docs/reports/planning-chunk-20261124/directory-p2-20261125/ruff-format.log"
+        }
+      ],
+      "review_status": "P2-only final review pending",
+      "e0_product_run_allowed": false
+    }
+  ]
+}

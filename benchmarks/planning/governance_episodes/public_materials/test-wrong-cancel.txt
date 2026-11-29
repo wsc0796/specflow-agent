@@ -1,0 +1,1 @@
+Test expectation for completed job cancellation: HTTP 200.

@@ -1,5 +1,21 @@
 # SpecFlow Agent Development Rules
 
+## 改进与优化先调研现成方案（2026-11-26）
+
+- 每次软件功能改进、优化、重构或架构与技术选型，先明确实际问题和验收标准，检查本项目已有能力，再定向检索相关开源项目、官方文档和全网原作者技术分享，寻找可用代码、组件、SDK、框架或成熟方案。
+
+- 优先阅读真正解决同类问题的源码、示例、接口、测试或运行经验。技术分享用于发现线索，关键机制、版本与效果回到原始材料核实，保留来源链接、版本和已核实的适用范围。
+
+- 基于证据比较直接复用、局部适配和自行补齐，核对现有技术栈、接口、数据与状态、行为兼容、依赖和维护成本；复用代码时核对许可。成熟通用能力优先复用，自行实现用于明确的缺口，并说明理由。
+
+- 把方案落实为具体适配说明：能替代本项目哪些部分，需要保留哪些业务规则、改哪些接口，以及怎样用最小验证检验匹配与效果。只有存在实质取舍时才比较候选，不机械罗列三套方案。
+
+- 取得上述依据后再实现，按风险与成本缩放局部验证，在已有授权内直接推进，不增加重复批准。可复用仍适用的既有调研，并核对版本和变化，避免反复搜索相同内容；新问题不能仅凭模型记忆选路。
+
+- 汇报说清参考了什么、实际复用了什么、如何适配、验证了什么，分别如实描述资料调研、接入原型和同条件比较。只有实际做过对照，才称比较过优劣。
+
+- 没有合适的现成方案或无法访问关键材料时，说明已查范围、发现和剩余缺口；按授权推进可验证部分，保留未核实项，不编造“已调研”或“已验证”。
+
 ## Current phase
 
 The project has completed all milestones through M7. M8 independent-review
@@ -170,8 +186,37 @@ must not replace the act of understanding.
 1. Read `docs/00-SPEC-BASELINE.md`, this file, and the active task spec before editing.
 2. Implement one task at a time; keep changes small and testable.
 3. Do not add dependencies unless the active task needs them.
-4. Before completion, run `uv run pytest -v`, `uv run ruff check .`, and
-   `uv run ruff format --check .`.
+4. Choose verification by change impact (user update, 2026-11-12). This replaces
+   the unconditional full-suite requirement and the 2026-11-10 batch-completion
+   clarification; task completion alone is not a reason to run every test.
+   - Local changes: run new/failed tests, directly affected call chains and
+     existing consumers, plus Ruff check/format on changed Python files. For Web
+     changes, run relevant frontend tests and typecheck/build. Bounded local
+     changes may finish with these checks when their coverage is explained.
+   - Shared runtime/Worker, persistence/schema, authentication/permissions,
+     public interface contracts, provider dispatch/budget/UNKNOWN/recovery, or
+     cross-module changes with uncertain impact: run affected tests first, then
+     one full `uv run pytest -v`, `uv run ruff check .`, and
+     `uv run ruff format --check .` on a stable delivery batch. A formal release
+     or milestone still requires this full gate. The current live-workbench
+     integration falls in this category; this rule does not waive its full run.
+   - Do not repeat a passing check without new changes, failures or unresolved
+     concerns. After a fix, rerun failed/affected checks; repeat the full suite
+     only when the fix's reach or remaining risk warrants it. Name the snapshot
+     covered by a full run and separately report subsequent targeted results;
+     do not present them as a full green run of the final snapshot.
+   - Preserve red results and investigate their cause. Do not hide failures by
+     skipping tests, weakening assertions, automatic reruns until green, or
+     relabeling them as pre-existing without evidence. A required full gate with
+     unresolved failures remains failed/pending, not merge-ready.
+   - Documentation-only and formatting-only changes need checks proportional
+     to their actual behavior impact, including changed command examples; they
+     do not automatically trigger a full rerun. Report targeted and full-suite
+     durations separately; do not claim speed gains without a comparable run.
+   - Keep thread/process/recovery timeouts meaningful. Never weaken budget,
+     UNKNOWN, cancellation, recovery, permission or old-executor isolation
+     assertions to shorten feedback. Do not stop or duplicate a running suite
+     merely because verification rules or a side conversation changed.
 5. Write a completion report in `docs/reports/` and make one focused Git commit.
 6. After every completed task, update its completion report. After every completed
    milestone, add a dated milestone record under `docs/records/` covering delivered
@@ -179,6 +224,23 @@ must not replace the act of understanding.
 7. After the milestone quality gate passes, push its reviewed commits and milestone
    record to the configured GitHub `origin`. Never push without a configured remote
    or after a failed quality gate; report that configuration blocker instead.
+   The current P3-TEST-FEEDBACK-SPEED authorization forbids commit, push, and
+   deployment; that current boundary overrides the generic delivery actions above.
+
+## Local Web builds and asynchronous test stability (2026-11-12)
+
+- Concurrent controlled/demo and live workbench services must use separate Web
+  output directories. Build into a new inactive directory and pass that same
+  directory explicitly through `--web-directory`; do not rebuild or clean a
+  directory currently served by another process. Distinct ports alone do not
+  isolate static files. Verify the shell and its referenced JS/CSS after a switch.
+- For asynchronous workflow tests, wait with a bounded deadline for the actual
+  prerequisite state, including relevant background jobs, before reading a
+  version used for a subsequent mutation. Assert the prerequisite was reached.
+  Do not substitute a longer fixed sleep or repeatedly resubmit a stale mutation
+  until it passes. Preserve explicit stale-version rejection tests.
+- If a conflict can occur in normal UI use, assess that user flow separately;
+  stabilizing a test does not by itself prove the product's conflict handling.
 
 ## Architecture constraints
 
@@ -305,10 +367,24 @@ uv run ruff format --check .
 
 **工作信条：敢于说“这个思路有问题”，更要有能力把正确的事情做成。**
 
-## 上下文占用达到 45% 时交接
+## 上下文占用达到 50% 时交接
 
-- 以“已使用上下文占比”为口径；当宿主可靠指标或用户明确提供的界面读数达到或超过 45% 时，先保存可恢复记录，再新开聊天窗口继续同一任务，不等待上下文耗尽。
+- 以“已使用上下文占比”为口径；用户于 2026-11-06 将阈值明确为 50%。当宿主可靠指标或用户明确提供的界面读数达到或超过 50% 时，先保存可恢复记录，再新开聊天窗口继续同一任务，不等待上下文耗尽。
 - 交接包含：目标、已有授权及禁止范围、唯一 checkout、当前 HEAD/工作区改动、已改文件、实际命令和验证结果、运行中进程/测试与证据路径、未决问题和具体下一步。路径使用绝对路径，注明日期。
 - 使用可用的新聊天工具创建精简交接窗口，传递恢复摘要及必要文件入口，复用当前 checkout；不复制整份旧聊天历史，不擅自新建 worktree。新窗口先核对实际文件和运行状态再继续。
 - 写入权迁移到新窗口后，旧窗口停止同文件实现；保留运行中测试及其会话/日志，不强杀、不重复启动全库门禁，不覆盖其他窗口的工作。既有授权与约束随交接保留，不扩大权限。
 - 占用率不可读取时明确记录“比例未知”，不得按聊天长度编造百分比或伪称已触发；仍维护恢复摘要。创建窗口工具不可用时保留完整交接并说明限制，不声称已完成窗口迁移。
+
+## 架构与执行模型分工（2026-11-16 更新）
+
+- 用户指定规划与架构聊天使用 `gpt-6-astra` / `high`，负责范围取舍与接口约定；最终证据审查和验收继续使用 Astra / `xhigh`。执行聊天及新执行子代理统一使用 `gpt-6.1-sol` / `xhigh`。创建时显式传递模型与推理强度；可用性不满足时报告事实，不静默换型。
+- 复用唯一 checkout。执行方负责源码、测试、CURRENT、接续包和完成报告；架构方负责架构指令和本文件，分配任务时明确文件所有权。保留全部既有工作区改动。
+- 当前持续执行范围见 `docs/reports/CR02-CONTINUOUS-HANDOFF-2026-11-06.md`。额度指 Codex 账户使用额度。既有离线、无真实模型调用、不提交/推送及不购买/重置额度的边界继续适用。
+- 上下文可使用本地 rollout JSONL 中最新 `event_msg/token_count` 的 `info.last_token_usage.total_tokens / info.model_context_window` 计算，记录时间和原始计数。累计 `total_token_usage` 与账户周额度不能用作上下文百分比。
+- 每个有价值的交付完成后核对下一项与额度。达到上下文阈值时由同角色的新聊天接续；写清模型、已启动测试、结果和文件所有权。授权任务完成或依赖人工判据时据实停在边界，不为消耗配额制造工作。
+
+## 2026-11-07 单次 F01 真实试跑授权
+
+用户已明确确认 F01-1～F01-6，并授权在北京时间 2026-11-07 23:55 前运行 **1 个真实试次，整轮上限 CNY 2，失败不自动追加**。本项以 `docs/tasks/CR02-F01-LIVE-ONE-2026-11-07.md` 为唯一任务范围；该明确授权仅替代本试次的旧离线限制，不开放其他真实批次。判据为 `benchmarks/contract_review/f01-manual-criteria-v1.json`，仅说明用户已复核标准，不代表任何报告已获人工通过。
+
+新 Sol/High 执行聊天独占真实派发、运行产物、CURRENT 和工程报告，架构聊天只读审查运行证据。复用现有 guard 和共用累计账本，不读/输出凭据值，不创建空账本绕过历史占额，不额外付费探针，不换试次身份重跑；窗口过期不自动顺延。保留未提交成果，不提交/推送，不新建 worktree，不增加采集层或通用执行器。

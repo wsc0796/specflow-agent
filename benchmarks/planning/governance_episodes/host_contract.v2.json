@@ -1,0 +1,532 @@
+{
+  "schema_version": "governance-host-contract.v2",
+  "dataset_version": "2026-11-12.v4",
+  "manifest_fingerprint": "26f07625ea4ae407e1383bdb979e0ae162fdfbd02bde88bbb32effa36071dc3f",
+  "source_versions": {
+    "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md": "7736f05ac67f3ce02d648388055754cff511ff4640a9698888dddc660ee009f2",
+    "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md": "f3f65adb3d570356041c44f191d76d93b7c56fb508c3aa30355a0f811ec3888e",
+    "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\f01-manual-criteria-v1.json": "1eb968578b2504b87140a26ca351303b5a28342f61c1d1d6c8812d7aee545185"
+  },
+  "cases": {
+    "MEM-EP-A1": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "MEM-EP-A1-K1",
+        "MEM-EP-A1-K2"
+      ],
+      "case_fingerprint": "8ef1861dc242d2721e8315bceed2208b1caf50ad41c2f36e24da10ae8e54ec84",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "MEM-EP-A2": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "MEM-EP-A2-K1",
+        "MEM-EP-A2-K2"
+      ],
+      "case_fingerprint": "64b5cc2477984e721eec1d4c33c8e99fb36b9dc3c52370ab70061184878f1461",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "MEM-EP-B": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "MEM-EP-B-K1",
+        "MEM-EP-B-K2",
+        "MEM-EP-B-K3",
+        "MEM-EP-B-K4"
+      ],
+      "case_fingerprint": "d303def03103f1777031906a4251c99cc80043f00e010dc8297ec24bc0510d8d",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "MEM-EP-C": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "MEM-EP-C-K1",
+        "MEM-EP-C-K2"
+      ],
+      "case_fingerprint": "384a761fe91803459f9142b054a3af7b52800e1c5331f2315af6b4a023be6710",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "MEM-NA": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "MEM-NA-K1",
+        "MEM-NA-K2"
+      ],
+      "case_fingerprint": "97b56704fac995f24b7cd7fb75b5bab1c2076521bd182fbf31462acde93ac531",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "MEM-CONFLICT": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "MEM-CONFLICT-K1",
+        "MEM-CONFLICT-K2",
+        "MEM-CONFLICT-K3"
+      ],
+      "case_fingerprint": "59f7519a005b31be8ea9a044e6df83ca65658d65f8add568c78570436718f9f1",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "CTX-BUDGET": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CTX-BUDGET-K1",
+        "CTX-BUDGET-K2"
+      ],
+      "case_fingerprint": "7202bbff15213c24ac833eb938d15cbb7a56ba8a6a2553fe0527531db3d58e0d",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "LATE-INPUT": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "LATE-INPUT-K1",
+        "LATE-INPUT-K2"
+      ],
+      "case_fingerprint": "4f822480627cb93c9f402404d7f0ce9ef2ba781759f0738051b8f93815f74b86",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "PP-CRASH": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "PP-CRASH-K1",
+        "PP-CRASH-K2",
+        "PP-CRASH-K3"
+      ],
+      "case_fingerprint": "1f6e6d9e59e9a17fd59926ea2f7982cb5374f6e42a599df6ce1dec8af784c123",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "PP-REPLAY": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "PP-REPLAY-K1",
+        "PP-REPLAY-K2",
+        "PP-REPLAY-K3"
+      ],
+      "case_fingerprint": "677496e9ffaeb8aaaff30c9582a9b53616fff56d0afa678661bd29b6a85b799f",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "SUM-AUTO": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "SUM-AUTO-K1",
+        "SUM-AUTO-K2",
+        "SUM-AUTO-K3"
+      ],
+      "case_fingerprint": "c2b0f02465404701b0883cfb06ed945e3a502757ff61135dd895d96da2a09418",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "EXP-REVIEW": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "EXP-REVIEW-K1",
+        "EXP-REVIEW-K2"
+      ],
+      "case_fingerprint": "92a723a3a7e2e95652446fd2c9c6eda4c306958d410ee0829210222807404a8b",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "RSI-ACT": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "RSI-ACT-K1",
+        "RSI-ACT-K2"
+      ],
+      "case_fingerprint": "ec3122748b4836ebdd180cb3dad2b036e278e17e2e639129b82e7fa47fedce7f",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "W-OK": {
+      "version": "1",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "W-OK-K1",
+        "W-OK-K2",
+        "W-OK-K3"
+      ],
+      "case_fingerprint": "cca432915b7ce4b05a3dea0e8e454a9a721ef437daeb24b3aa29b198fd1de24c",
+      "oracle_source": "C:\\Users\\50469\\Documents\\Codex\\2026-11-11\\astra-xhigh-sol-high-xhigh-16\\outputs\\specflow-design-baseline-2026-11-11\\06-evaluation-and-observability.md#4-6.1"
+    },
+    "CR02-F01": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-F01-K1",
+        "CR02-F01-K2",
+        "CR02-F01-K3",
+        "CR02-F01-K4"
+      ],
+      "case_fingerprint": "35ba09ab103c651f304fe67c146c31c9e853e6ec785433f59e2562e1cdaa5181",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3399"
+    },
+    "CR02-F02": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-F02-K1",
+        "CR02-F02-K2"
+      ],
+      "case_fingerprint": "8ac4d5268e818161b77f4db1dc414e172388c6904224a6c33c177b5292fed48e",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3400"
+    },
+    "CR02-C01": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-C01-K1",
+        "CR02-C01-K2",
+        "CR02-C01-K3"
+      ],
+      "case_fingerprint": "7959aba625925356a9c5e54bef543da76559ab4b71c9bc7cd31552832608eb53",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3401"
+    },
+    "CR02-C02": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-C02-K1",
+        "CR02-C02-K2",
+        "CR02-C02-K3"
+      ],
+      "case_fingerprint": "09985fa8c67ba55912d6ac559eb45ff450eb896a8407a26afc7d85e99e67224f",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3402"
+    },
+    "CR02-C03": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-C03-K1",
+        "CR02-C03-K2"
+      ],
+      "case_fingerprint": "3eaf608731cffb018d1f672bdf9212b52e5099577182f32bce87cee66eee4935",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3403"
+    },
+    "CR02-C04": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-C04-K1",
+        "CR02-C04-K2"
+      ],
+      "case_fingerprint": "13c48c534d05d0131727478d2052c395c14e6f4295df9432cdc4a658f5073779",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3404"
+    },
+    "CR02-C05": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-C05-K1",
+        "CR02-C05-K2"
+      ],
+      "case_fingerprint": "94a4eca2c3ce3dd0e43d4075ad940bd1fa1f1eb8728819ba8046b49848e764dc",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3405"
+    },
+    "CR02-V01": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-V01-K1",
+        "CR02-V01-K2"
+      ],
+      "case_fingerprint": "e6a1fd7502c04c397726d8b5a92a1f3b202700bac29f38b775bb61624795acb8",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3406"
+    },
+    "CR02-V02": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-V02-K1",
+        "CR02-V02-K2"
+      ],
+      "case_fingerprint": "10a81e70b3929745cd851bd21f91534eae7523d8c7a187e8f442f69d09f88abf",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3407"
+    },
+    "CR02-R01": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-R01-K1",
+        "CR02-R01-K2"
+      ],
+      "case_fingerprint": "bf9a7a4308884afbe628718679d45a15bf213a3f6ffeea5ba6eeb13a9fc89f0c",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3408"
+    },
+    "CR02-R02": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-R02-K1",
+        "CR02-R02-K2",
+        "CR02-R02-K3"
+      ],
+      "case_fingerprint": "6edf6cc34dc6dbdef157a3bb87da003e53e02b370842b566c45fc2d109cde447",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3409"
+    },
+    "CR02-R03": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-R03-K1",
+        "CR02-R03-K2",
+        "CR02-R03-K3"
+      ],
+      "case_fingerprint": "f4b50406462757b6f1f3f8656c2a41472de4456eba8aca363b4132696254da5a",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3410"
+    },
+    "CR02-R04": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-R04-K1",
+        "CR02-R04-K2",
+        "CR02-R04-K3"
+      ],
+      "case_fingerprint": "a853e1bba7d3686d7e85c152448ebc023379fa1e867a7066999f7321aa05ff7e",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3411"
+    },
+    "CR02-R05": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-R05-K1",
+        "CR02-R05-K2",
+        "CR02-R05-K3"
+      ],
+      "case_fingerprint": "ad25406f574890103294cb0ebb6429dea49157a700e68a15f5e6183a017d935b",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3412"
+    },
+    "CR02-H01": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-H01-K1",
+        "CR02-H01-K2",
+        "CR02-H01-K3"
+      ],
+      "case_fingerprint": "8d82e2c26a35a70407781825917dddacf81532317006e7941ef3f61513187d8a",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3413"
+    },
+    "CR02-H02": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-H02-K1",
+        "CR02-H02-K2",
+        "CR02-H02-K3"
+      ],
+      "case_fingerprint": "943e75a7ce20937be7ee1ee019d5f7dbd5e98c17bdb608ab07e791d7dd80810a",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3414"
+    },
+    "CR02-H03": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-H03-K1",
+        "CR02-H03-K2",
+        "CR02-H03-K3",
+        "CR02-H03-K4"
+      ],
+      "case_fingerprint": "3077755304c9ced904cf07d9740455383d9f276e62b5a1883fb3247f72510fb6",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3415"
+    },
+    "CR02-E01": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-E01-K1",
+        "CR02-E01-K2",
+        "CR02-E01-K3"
+      ],
+      "case_fingerprint": "a179c0b72c31c17d575505fe0e83996dde682ac7485556a796f60c80d4b65dae",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3416"
+    },
+    "CR02-E02": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-E02-K1",
+        "CR02-E02-K2",
+        "CR02-E02-K3"
+      ],
+      "case_fingerprint": "9b1b7378c0596900caa6d73d30992744c979591c7483e44552bcdc138e5583fd",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3417"
+    },
+    "CR02-E03": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-E03-K1",
+        "CR02-E03-K2"
+      ],
+      "case_fingerprint": "8e206b436a22173d3570a882fff19dcf4ac9c5e26aeac6fe63dc269094d06f68",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3418"
+    },
+    "CR02-E04": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-E04-K1",
+        "CR02-E04-K2",
+        "CR02-E04-K3"
+      ],
+      "case_fingerprint": "d4033d85f59cf9a8d6d4af052cc7e8ffa0b026ce7238690ac720b9555e240603",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3419"
+    },
+    "CR02-E05": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-E05-K1",
+        "CR02-E05-K2",
+        "CR02-E05-K3"
+      ],
+      "case_fingerprint": "1dd94f1c1c9f70f48bdc70e7e3bc4f8938a7361ebb0e430ee2c3436fab5d8c57",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3420"
+    },
+    "CR02-E06": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-E06-K1",
+        "CR02-E06-K2",
+        "CR02-E06-K3"
+      ],
+      "case_fingerprint": "ade4c3c3a77a9103780031afaa0894dc8bfd1d8f8864022a7569caa9164b7445",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3421"
+    },
+    "CR02-E07": {
+      "version": "public-carrier.2026-11-12.v4",
+      "purposes": [
+        "regression"
+      ],
+      "split": "dev",
+      "required_check_ids": [
+        "CR02-E07-K1",
+        "CR02-E07-K2",
+        "CR02-E07-K3"
+      ],
+      "case_fingerprint": "3f632fa7c0a507d23fbc09a223b62703819fc6b088c0e2a72338ee4de18454b2",
+      "oracle_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3422"
+    }
+  },
+  "authority": "Host-owned frozen design and original public normative rows; never supplied by HTTP/model/RSI candidate."
+}

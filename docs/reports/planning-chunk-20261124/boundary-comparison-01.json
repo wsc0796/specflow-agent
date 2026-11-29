@@ -1,0 +1,255 @@
+{
+  "schema_version": "planning-chunk-comparison.v1",
+  "strategy": "planning-chunks.v2",
+  "fixture_sha256": "9c9235bcdd59c5753baf77ccdbb774e6b03547f03ec89972ea3fc74cb9400493",
+  "scope": "synthetic boundary engineering cases; not frozen semantic Dev/Holdout",
+  "tokenizer_hash": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",
+  "metrics": {
+    "legacy": {
+      "units": 18,
+      "over_budget": 16,
+      "over_budget_ratio": 0.8888888888888888,
+      "max_tokens_including_specials": 1668,
+      "payload_tokens": 5154,
+      "payload_tokens_retained_by_128_limit": 2131,
+      "payload_token_coverage": 0.413465269693442,
+      "uncovered_nonwhitespace_characters": 0,
+      "overlap_characters": 0
+    },
+    "new": {
+      "units": 72,
+      "over_budget": 0,
+      "over_budget_ratio": 0.0,
+      "max_tokens_including_specials": 128,
+      "payload_tokens": 5166,
+      "payload_tokens_retained_by_128_limit": 5166,
+      "payload_token_coverage": 1.0,
+      "uncovered_nonwhitespace_characters": 0,
+      "overlap_characters": 0,
+      "unit_growth_ratio": 4.0
+    }
+  },
+  "chunking_seconds": {
+    "legacy": 0.0002389000146649778,
+    "new": 0.04540850000921637
+  },
+  "boundary_query_results": [
+    {
+      "id": "tail-veto",
+      "required_original_spans": [
+        {
+          "path": "src/payment.py",
+          "start_offset": 1519,
+          "end_offset": 1624
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": false,
+        "top3": [
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 144
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 2609,
+            "end_offset": 2868
+          },
+          {
+            "path": "src/crlf.py",
+            "start_offset": 0,
+            "end_offset": 710
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "top3": [
+          {
+            "path": "notes/multilingual.txt",
+            "start_offset": 3200,
+            "end_offset": 3222
+          },
+          {
+            "path": "src/payment.py",
+            "start_offset": 1381,
+            "end_offset": 1644
+          },
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 69,
+            "end_offset": 144
+          }
+        ]
+      }
+    },
+    {
+      "id": "longline-tail",
+      "required_original_spans": [
+        {
+          "path": "notes/longline.txt",
+          "start_offset": 7050,
+          "end_offset": 7119
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": false,
+        "top3": [
+          {
+            "path": "docs/access.md",
+            "start_offset": 1717,
+            "end_offset": 2609
+          },
+          {
+            "path": "src/crlf.py",
+            "start_offset": 0,
+            "end_offset": 710
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 2609,
+            "end_offset": 2868
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": true,
+        "top3": [
+          {
+            "path": "notes/multilingual.txt",
+            "start_offset": 3200,
+            "end_offset": 3222
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 765,
+            "end_offset": 833
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 1581,
+            "end_offset": 1649
+          }
+        ]
+      }
+    },
+    {
+      "id": "markdown-fence",
+      "required_original_spans": [
+        {
+          "path": "docs/access.md",
+          "start_offset": 2744,
+          "end_offset": 2794
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "top3": [
+          {
+            "path": "docs/access.md",
+            "start_offset": 1717,
+            "end_offset": 2609
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 0,
+            "end_offset": 833
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 2609,
+            "end_offset": 2868
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": false,
+        "top5_source_span_coverage": false,
+        "top3": [
+          {
+            "path": "docs/access.md",
+            "start_offset": 765,
+            "end_offset": 833
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 1581,
+            "end_offset": 1649
+          },
+          {
+            "path": "notes/multilingual.txt",
+            "start_offset": 3200,
+            "end_offset": 3222
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-functions",
+      "required_original_spans": [
+        {
+          "path": "src/adjacent.py",
+          "start_offset": 35,
+          "end_offset": 67
+        },
+        {
+          "path": "src/adjacent.py",
+          "start_offset": 112,
+          "end_offset": 143
+        }
+      ],
+      "legacy": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "top3": [
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 144
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 1717,
+            "end_offset": 2609
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 0,
+            "end_offset": 833
+          }
+        ]
+      },
+      "new": {
+        "top3_source_span_coverage": true,
+        "top5_source_span_coverage": true,
+        "top3": [
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 69,
+            "end_offset": 144
+          },
+          {
+            "path": "src/adjacent.py",
+            "start_offset": 0,
+            "end_offset": 69
+          },
+          {
+            "path": "docs/access.md",
+            "start_offset": 765,
+            "end_offset": 833
+          }
+        ]
+      }
+    }
+  ],
+  "semantic_dev": "not_run",
+  "product_integration": "not_run; pre-handoff isolated draft",
+  "remote_provider_calls": 0,
+  "missing_reasons": []
+}

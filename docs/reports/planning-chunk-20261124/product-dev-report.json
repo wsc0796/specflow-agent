@@ -1,0 +1,1552 @@
+{
+  "schema_version": "planning-retrieval-report.v2",
+  "measurements": {
+    "retrieval_contract": {
+      "status": "measured",
+      "requests": 72,
+      "scope_filter_violations": 0,
+      "automatic_adoption_flag_violations": 0
+    },
+    "agent_adoption": {
+      "status": "not_run",
+      "automatic_adoptions": null,
+      "violations": null,
+      "reason": "Only retrieval endpoints were executed; no Agent use or plan was evaluated."
+    }
+  },
+  "frozen_dev_sha256": "94b7ef67ec97ba0ad855db9f9db9d4e2d858c8791e731257b21bcbbf78185e59",
+  "scope": {
+    "path_prefixes": [
+      "src",
+      "handbook",
+      "notes"
+    ]
+  },
+  "metrics": {
+    "literal": {
+      "synonym": {
+        "denominator": 8,
+        "1": {
+          "recall": 0.0,
+          "mrr": 0.0
+        },
+        "3": {
+          "recall": 0.0,
+          "mrr": 0.0
+        },
+        "5": {
+          "recall": 0.0,
+          "mrr": 0.0
+        }
+      },
+      "cross_language": {
+        "denominator": 8,
+        "1": {
+          "recall": 0.0,
+          "mrr": 0.0
+        },
+        "3": {
+          "recall": 0.0,
+          "mrr": 0.0
+        },
+        "5": {
+          "recall": 0.0,
+          "mrr": 0.0
+        }
+      },
+      "exact": {
+        "denominator": 4,
+        "1": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "3": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "5": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "all_positive": {
+        "denominator": 20,
+        "1": {
+          "recall": 0.2,
+          "mrr": 0.2
+        },
+        "3": {
+          "recall": 0.2,
+          "mrr": 0.2
+        },
+        "5": {
+          "recall": 0.2,
+          "mrr": 0.2
+        }
+      },
+      "no_answer": {
+        "denominator": 4,
+        "nonempty_candidate_rate": 0.0,
+        "empty_results": 4,
+        "all_candidates_irrelevant": true,
+        "automatic_adoptions": null,
+        "adoption_measurement_status": "not_run"
+      }
+    },
+    "keyword": {
+      "synonym": {
+        "denominator": 8,
+        "1": {
+          "recall": 0.125,
+          "mrr": 0.125
+        },
+        "3": {
+          "recall": 0.25,
+          "mrr": 0.16666666666666666
+        },
+        "5": {
+          "recall": 0.25,
+          "mrr": 0.16666666666666666
+        }
+      },
+      "cross_language": {
+        "denominator": 8,
+        "1": {
+          "recall": 0.0,
+          "mrr": 0.0
+        },
+        "3": {
+          "recall": 0.0,
+          "mrr": 0.0
+        },
+        "5": {
+          "recall": 0.0,
+          "mrr": 0.0
+        }
+      },
+      "exact": {
+        "denominator": 4,
+        "1": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "3": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "5": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "all_positive": {
+        "denominator": 20,
+        "1": {
+          "recall": 0.25,
+          "mrr": 0.25
+        },
+        "3": {
+          "recall": 0.3,
+          "mrr": 0.26666666666666666
+        },
+        "5": {
+          "recall": 0.3,
+          "mrr": 0.26666666666666666
+        }
+      },
+      "no_answer": {
+        "denominator": 4,
+        "nonempty_candidate_rate": 0.25,
+        "empty_results": 3,
+        "all_candidates_irrelevant": true,
+        "automatic_adoptions": null,
+        "adoption_measurement_status": "not_run"
+      }
+    },
+    "hybrid": {
+      "synonym": {
+        "denominator": 8,
+        "1": {
+          "recall": 0.125,
+          "mrr": 0.125
+        },
+        "3": {
+          "recall": 0.625,
+          "mrr": 0.3333333333333333
+        },
+        "5": {
+          "recall": 0.875,
+          "mrr": 0.38958333333333334
+        }
+      },
+      "cross_language": {
+        "denominator": 8,
+        "1": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "3": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "5": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "exact": {
+        "denominator": 4,
+        "1": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "3": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "5": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "all_positive": {
+        "denominator": 20,
+        "1": {
+          "recall": 0.65,
+          "mrr": 0.65
+        },
+        "3": {
+          "recall": 0.85,
+          "mrr": 0.7333333333333333
+        },
+        "5": {
+          "recall": 0.95,
+          "mrr": 0.7558333333333334
+        }
+      },
+      "no_answer": {
+        "denominator": 4,
+        "nonempty_candidate_rate": 1.0,
+        "empty_results": 0,
+        "all_candidates_irrelevant": true,
+        "automatic_adoptions": null,
+        "adoption_measurement_status": "not_run"
+      }
+    }
+  },
+  "gates": {
+    "synonym_at_5": true,
+    "cross_language_at_5": true,
+    "overall_not_below_baselines": true,
+    "exact_top1": true,
+    "semantic_improvements": true,
+    "retrieval_endpoint_no_automatic_adoption": true,
+    "retrieval_scope_contract": true
+  },
+  "keyword_miss_hybrid_hit": [
+    "s02",
+    "s03",
+    "s04",
+    "s06",
+    "s08",
+    "z01",
+    "z02",
+    "z03",
+    "z04",
+    "z05",
+    "z06",
+    "z07",
+    "z08"
+  ],
+  "results": {
+    "literal": [
+      {
+        "query_id": "s01",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c01"
+        ],
+        "seconds": 0.045999999972991645,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s02",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c02"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s03",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c03"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s04",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c04"
+        ],
+        "seconds": 0.030999999959021807,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s05",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c05"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s06",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c06"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s07",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c07"
+        ],
+        "seconds": 0.07800000003771856,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s08",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c08"
+        ],
+        "seconds": 0.06299999996554106,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z01",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c09"
+        ],
+        "seconds": 0.062000000034458935,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z02",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c10"
+        ],
+        "seconds": 0.046999999962281436,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z03",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c11"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z04",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c12"
+        ],
+        "seconds": 0.045999999972991645,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z05",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c13"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z06",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c14"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z07",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c15"
+        ],
+        "seconds": 0.046999999962281436,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z08",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c16"
+        ],
+        "seconds": 0.062000000034458935,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e01",
+        "group": "exact",
+        "ranked": [
+          "c17"
+        ],
+        "relevant": [
+          "c17"
+        ],
+        "seconds": 0.046999999962281436,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e02",
+        "group": "exact",
+        "ranked": [
+          "c18"
+        ],
+        "relevant": [
+          "c18"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e03",
+        "group": "exact",
+        "ranked": [
+          "c19"
+        ],
+        "relevant": [
+          "c19"
+        ],
+        "seconds": 0.045999999972991645,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e04",
+        "group": "exact",
+        "ranked": [
+          "c20"
+        ],
+        "relevant": [
+          "c20"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n01",
+        "group": "no_answer",
+        "ranked": [],
+        "relevant": [],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n02",
+        "group": "no_answer",
+        "ranked": [],
+        "relevant": [],
+        "seconds": 0.046999999962281436,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n03",
+        "group": "no_answer",
+        "ranked": [],
+        "relevant": [],
+        "seconds": 0.062000000034458935,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n04",
+        "group": "no_answer",
+        "ranked": [],
+        "relevant": [],
+        "seconds": 0.046999999962281436,
+        "automatic_adoption": false
+      }
+    ],
+    "keyword": [
+      {
+        "query_id": "s01",
+        "group": "synonym",
+        "ranked": [
+          "c17",
+          "c14",
+          "c01"
+        ],
+        "relevant": [
+          "c01"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s02",
+        "group": "synonym",
+        "ranked": [
+          "c06"
+        ],
+        "relevant": [
+          "c02"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s03",
+        "group": "synonym",
+        "ranked": [
+          "c07"
+        ],
+        "relevant": [
+          "c03"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s04",
+        "group": "synonym",
+        "ranked": [
+          "c13",
+          "c14",
+          "c18",
+          "c11"
+        ],
+        "relevant": [
+          "c04"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s05",
+        "group": "synonym",
+        "ranked": [
+          "c01"
+        ],
+        "relevant": [
+          "c05"
+        ],
+        "seconds": 0.06299999996554106,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s06",
+        "group": "synonym",
+        "ranked": [
+          "c16",
+          "c01"
+        ],
+        "relevant": [
+          "c06"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s07",
+        "group": "synonym",
+        "ranked": [
+          "c07"
+        ],
+        "relevant": [
+          "c07"
+        ],
+        "seconds": 0.045999999972991645,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s08",
+        "group": "synonym",
+        "ranked": [],
+        "relevant": [
+          "c08"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z01",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c09"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z02",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c10"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z03",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c11"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z04",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c12"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z05",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c13"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z06",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c14"
+        ],
+        "seconds": 0.06299999996554106,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z07",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c15"
+        ],
+        "seconds": 0.062000000034458935,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z08",
+        "group": "cross_language",
+        "ranked": [],
+        "relevant": [
+          "c16"
+        ],
+        "seconds": 0.06299999996554106,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e01",
+        "group": "exact",
+        "ranked": [
+          "c17",
+          "c01"
+        ],
+        "relevant": [
+          "c17"
+        ],
+        "seconds": 0.07800000003771856,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e02",
+        "group": "exact",
+        "ranked": [
+          "c18",
+          "c16"
+        ],
+        "relevant": [
+          "c18"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e03",
+        "group": "exact",
+        "ranked": [
+          "c19",
+          "c13"
+        ],
+        "relevant": [
+          "c19"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e04",
+        "group": "exact",
+        "ranked": [
+          "c20",
+          "c06"
+        ],
+        "relevant": [
+          "c20"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n01",
+        "group": "no_answer",
+        "ranked": [
+          "c11",
+          "c13"
+        ],
+        "relevant": [],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n02",
+        "group": "no_answer",
+        "ranked": [],
+        "relevant": [],
+        "seconds": 0.046999999962281436,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n03",
+        "group": "no_answer",
+        "ranked": [],
+        "relevant": [],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n04",
+        "group": "no_answer",
+        "ranked": [],
+        "relevant": [],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      }
+    ],
+    "hybrid": [
+      {
+        "query_id": "s01",
+        "group": "synonym",
+        "ranked": [
+          "c17",
+          "c14",
+          "c01",
+          "c07",
+          "c10",
+          "c06",
+          "c16",
+          "c03",
+          "c05",
+          "c20",
+          "c11",
+          "c08",
+          "c12",
+          "c09",
+          "c04",
+          "c18",
+          "c15",
+          "c13",
+          "c02",
+          "c19"
+        ],
+        "relevant": [
+          "c01"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s02",
+        "group": "synonym",
+        "ranked": [
+          "c06",
+          "c02",
+          "c16",
+          "c15",
+          "c10",
+          "c09",
+          "c17",
+          "c05",
+          "c12",
+          "c03",
+          "c01",
+          "c11",
+          "c04",
+          "c08",
+          "c20",
+          "c13",
+          "c07",
+          "c18",
+          "c14",
+          "c19"
+        ],
+        "relevant": [
+          "c02"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s03",
+        "group": "synonym",
+        "ranked": [
+          "c07",
+          "c03",
+          "c17",
+          "c01",
+          "c05",
+          "c04",
+          "c06",
+          "c13",
+          "c10",
+          "c15",
+          "c02",
+          "c11",
+          "c16",
+          "c14",
+          "c08",
+          "c12",
+          "c09",
+          "c20",
+          "c18",
+          "c19"
+        ],
+        "relevant": [
+          "c03"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s04",
+        "group": "synonym",
+        "ranked": [
+          "c13",
+          "c14",
+          "c18",
+          "c11",
+          "c04",
+          "c03",
+          "c19",
+          "c02",
+          "c07",
+          "c01",
+          "c17",
+          "c16",
+          "c06",
+          "c12",
+          "c10",
+          "c15",
+          "c05",
+          "c08",
+          "c09",
+          "c20"
+        ],
+        "relevant": [
+          "c04"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s05",
+        "group": "synonym",
+        "ranked": [
+          "c01",
+          "c18",
+          "c16",
+          "c13",
+          "c08",
+          "c10",
+          "c04",
+          "c06",
+          "c19",
+          "c12",
+          "c05",
+          "c07",
+          "c11",
+          "c17",
+          "c14",
+          "c02",
+          "c03",
+          "c20",
+          "c09",
+          "c15"
+        ],
+        "relevant": [
+          "c05"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s06",
+        "group": "synonym",
+        "ranked": [
+          "c16",
+          "c01",
+          "c06",
+          "c11",
+          "c10",
+          "c17",
+          "c12",
+          "c05",
+          "c20",
+          "c07",
+          "c14",
+          "c03",
+          "c08",
+          "c18",
+          "c09",
+          "c04",
+          "c13",
+          "c02",
+          "c15",
+          "c19"
+        ],
+        "relevant": [
+          "c06"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s07",
+        "group": "synonym",
+        "ranked": [
+          "c07",
+          "c14",
+          "c04",
+          "c03",
+          "c01",
+          "c11",
+          "c06",
+          "c10",
+          "c17",
+          "c05",
+          "c16",
+          "c18",
+          "c08",
+          "c20",
+          "c13",
+          "c12",
+          "c15",
+          "c09",
+          "c02",
+          "c19"
+        ],
+        "relevant": [
+          "c07"
+        ],
+        "seconds": 0.062000000034458935,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "s08",
+        "group": "synonym",
+        "ranked": [
+          "c16",
+          "c20",
+          "c10",
+          "c08",
+          "c06",
+          "c12",
+          "c11",
+          "c01",
+          "c18",
+          "c05",
+          "c17",
+          "c09",
+          "c07",
+          "c19",
+          "c03",
+          "c02",
+          "c14",
+          "c13",
+          "c04",
+          "c15"
+        ],
+        "relevant": [
+          "c08"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z01",
+        "group": "cross_language",
+        "ranked": [
+          "c09",
+          "c10",
+          "c01",
+          "c16",
+          "c17",
+          "c02",
+          "c03",
+          "c15",
+          "c06",
+          "c13",
+          "c14",
+          "c04",
+          "c12",
+          "c05",
+          "c11",
+          "c07",
+          "c20",
+          "c18",
+          "c08",
+          "c19"
+        ],
+        "relevant": [
+          "c09"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z02",
+        "group": "cross_language",
+        "ranked": [
+          "c10",
+          "c16",
+          "c06",
+          "c12",
+          "c20",
+          "c01",
+          "c14",
+          "c07",
+          "c18",
+          "c05",
+          "c17",
+          "c03",
+          "c09",
+          "c08",
+          "c11",
+          "c13",
+          "c02",
+          "c15",
+          "c19",
+          "c04"
+        ],
+        "relevant": [
+          "c10"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z03",
+        "group": "cross_language",
+        "ranked": [
+          "c11",
+          "c06",
+          "c17",
+          "c05",
+          "c01",
+          "c10",
+          "c09",
+          "c12",
+          "c16",
+          "c02",
+          "c03",
+          "c07",
+          "c20",
+          "c15",
+          "c14",
+          "c04",
+          "c13",
+          "c08",
+          "c18",
+          "c19"
+        ],
+        "relevant": [
+          "c11"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z04",
+        "group": "cross_language",
+        "ranked": [
+          "c12",
+          "c20",
+          "c11",
+          "c06",
+          "c13",
+          "c16",
+          "c17",
+          "c10",
+          "c08",
+          "c14",
+          "c02",
+          "c18",
+          "c07",
+          "c03",
+          "c01",
+          "c05",
+          "c19",
+          "c09",
+          "c04",
+          "c15"
+        ],
+        "relevant": [
+          "c12"
+        ],
+        "seconds": 0.07900000002700835,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z05",
+        "group": "cross_language",
+        "ranked": [
+          "c13",
+          "c02",
+          "c16",
+          "c10",
+          "c01",
+          "c03",
+          "c04",
+          "c08",
+          "c17",
+          "c07",
+          "c06",
+          "c12",
+          "c09",
+          "c11",
+          "c15",
+          "c19",
+          "c20",
+          "c18",
+          "c05",
+          "c14"
+        ],
+        "relevant": [
+          "c13"
+        ],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z06",
+        "group": "cross_language",
+        "ranked": [
+          "c14",
+          "c07",
+          "c06",
+          "c16",
+          "c10",
+          "c01",
+          "c20",
+          "c03",
+          "c11",
+          "c17",
+          "c12",
+          "c09",
+          "c08",
+          "c05",
+          "c04",
+          "c15",
+          "c18",
+          "c13",
+          "c02",
+          "c19"
+        ],
+        "relevant": [
+          "c14"
+        ],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z07",
+        "group": "cross_language",
+        "ranked": [
+          "c15",
+          "c09",
+          "c10",
+          "c02",
+          "c18",
+          "c01",
+          "c04",
+          "c13",
+          "c06",
+          "c16",
+          "c05",
+          "c03",
+          "c12",
+          "c17",
+          "c11",
+          "c20",
+          "c07",
+          "c14",
+          "c08",
+          "c19"
+        ],
+        "relevant": [
+          "c15"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "z08",
+        "group": "cross_language",
+        "ranked": [
+          "c16",
+          "c10",
+          "c12",
+          "c06",
+          "c20",
+          "c18",
+          "c01",
+          "c11",
+          "c07",
+          "c08",
+          "c09",
+          "c14",
+          "c05",
+          "c17",
+          "c03",
+          "c02",
+          "c13",
+          "c04",
+          "c15",
+          "c19"
+        ],
+        "relevant": [
+          "c16"
+        ],
+        "seconds": 0.062000000034458935,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e01",
+        "group": "exact",
+        "ranked": [
+          "c17",
+          "c01",
+          "c11",
+          "c06",
+          "c20",
+          "c10",
+          "c18",
+          "c19",
+          "c14",
+          "c03",
+          "c16",
+          "c05",
+          "c04",
+          "c12",
+          "c09",
+          "c08",
+          "c07",
+          "c02",
+          "c13",
+          "c15"
+        ],
+        "relevant": [
+          "c17"
+        ],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e02",
+        "group": "exact",
+        "ranked": [
+          "c18",
+          "c16",
+          "c19",
+          "c10",
+          "c05",
+          "c06",
+          "c11",
+          "c08",
+          "c04",
+          "c20",
+          "c12",
+          "c03",
+          "c01",
+          "c02",
+          "c17",
+          "c13",
+          "c15",
+          "c09",
+          "c07",
+          "c14"
+        ],
+        "relevant": [
+          "c18"
+        ],
+        "seconds": 0.0470000000204891,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e03",
+        "group": "exact",
+        "ranked": [
+          "c19",
+          "c13",
+          "c02",
+          "c18",
+          "c09",
+          "c12",
+          "c10",
+          "c15",
+          "c14",
+          "c16",
+          "c05",
+          "c08",
+          "c17",
+          "c01",
+          "c11",
+          "c20",
+          "c04",
+          "c07",
+          "c03",
+          "c06"
+        ],
+        "relevant": [
+          "c19"
+        ],
+        "seconds": 0.06299999996554106,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "e04",
+        "group": "exact",
+        "ranked": [
+          "c20",
+          "c06",
+          "c01",
+          "c10",
+          "c18",
+          "c09",
+          "c16",
+          "c11",
+          "c07",
+          "c17",
+          "c08",
+          "c05",
+          "c12",
+          "c13",
+          "c03",
+          "c14",
+          "c19",
+          "c02",
+          "c04",
+          "c15"
+        ],
+        "relevant": [
+          "c20"
+        ],
+        "seconds": 0.062000000034458935,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n01",
+        "group": "no_answer",
+        "ranked": [
+          "c11",
+          "c13",
+          "c03",
+          "c20",
+          "c18",
+          "c07",
+          "c04",
+          "c05",
+          "c06",
+          "c17",
+          "c08",
+          "c12",
+          "c01",
+          "c16",
+          "c10",
+          "c14",
+          "c19",
+          "c15",
+          "c02",
+          "c09"
+        ],
+        "relevant": [],
+        "seconds": 0.0779999999795109,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n02",
+        "group": "no_answer",
+        "ranked": [
+          "c04",
+          "c07",
+          "c14",
+          "c13",
+          "c12",
+          "c03",
+          "c18",
+          "c19",
+          "c05",
+          "c20",
+          "c08",
+          "c06",
+          "c15",
+          "c10",
+          "c11",
+          "c09",
+          "c01",
+          "c17",
+          "c16",
+          "c02"
+        ],
+        "relevant": [],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n03",
+        "group": "no_answer",
+        "ranked": [
+          "c14",
+          "c01",
+          "c04",
+          "c07",
+          "c16",
+          "c15",
+          "c17",
+          "c13",
+          "c12",
+          "c19",
+          "c10",
+          "c06",
+          "c18",
+          "c08",
+          "c05",
+          "c11",
+          "c09",
+          "c03",
+          "c20",
+          "c02"
+        ],
+        "relevant": [],
+        "seconds": 0.061999999976251274,
+        "automatic_adoption": false
+      },
+      {
+        "query_id": "n04",
+        "group": "no_answer",
+        "ranked": [
+          "c13",
+          "c07",
+          "c19",
+          "c08",
+          "c01",
+          "c03",
+          "c04",
+          "c09",
+          "c05",
+          "c14",
+          "c18",
+          "c11",
+          "c02",
+          "c12",
+          "c10",
+          "c06",
+          "c16",
+          "c20",
+          "c15",
+          "c17"
+        ],
+        "relevant": [],
+        "seconds": 0.06300000002374873,
+        "automatic_adoption": false
+      }
+    ]
+  },
+  "index": {
+    "status": "ready",
+    "input_id": "pir_2de24ae80c734dafb1f338a450fdf27a",
+    "catalog_hash": "b9d34e94d69944999190b950e80ee07e8ec4adbc28effa91c2ff3a487ca1549e",
+    "rules_version": "project-rules:0",
+    "knowledge_fingerprint": "483480afeb1370697e46f133506bc6c26473ddca726b48b358f52841692b2f62",
+    "encoder": {
+      "repository": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "sha256": "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f",
+      "tokenizer_hash": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",
+      "pooling": "attention_mask_mean",
+      "normalization": "L2",
+      "dimension": 384,
+      "max_tokens": 128,
+      "document_overflow": "reject",
+      "query_overflow": "truncate",
+      "provider": "CPUExecutionProvider"
+    },
+    "chunking_version": "planning-chunks.v2",
+    "offset_unit": "unicode_code_points",
+    "offset_base": "complete_source_text",
+    "unit_count": 22,
+    "missing": [],
+    "coverage_complete": true,
+    "elapsed_seconds": 2.9689999999827705,
+    "summary_version": "83810247f3bc83757c63d78f0edec0ba8dd5d10b65d5587b2947cfe3c13e577e",
+    "summary_kind": "deterministic_source_directory_not_evidence"
+  },
+  "performance": {
+    "index_http_seconds": 3.0320000000065193,
+    "total_seconds": 8.280999999959022,
+    "cpu_seconds": 10.265625,
+    "peak_working_set_bytes": 1059049472,
+    "memory_scope": "Whole Python API evaluation process including CPU encoder; not model-only."
+  },
+  "limits": [
+    "Fixed Dev scoped retrieval only, not business semantic quality, default duplication behavior, generalization, live LLM or ROI.",
+    "No-answer candidates remain irrelevant candidates, not answers or adopted knowledge."
+  ]
+}
