@@ -1,0 +1,558 @@
+--- c3-before/src/specflow/planning/retrieval.py
++++ c3-after/src/specflow/planning/retrieval.py
+@@ -11,6 +11,7 @@
+ 
+ from specflow.business_sql import ensure_row
+ from specflow.contract_review.common import ReviewError, canonical, digest
++from specflow.planning.chunking import CHUNKING_VERSION, ChunkingError, iter_chunks
+ from specflow.planning.source_scope import matches_scope
+ 
+ STOPWORDS = set(
+@@ -89,16 +90,17 @@
+     def __init__(self, service):
+         self.service, self.store = service, service.store
+         self._encoder = None
++        self._token_budget = None
+         self._lock = threading.Lock()
+         self._encoder_lock = threading.Lock()
+ 
+-    def encode(self, texts):
++    def encode(self, texts, *, documents=False):
+         # No second queue or abandonment: the actual physical caller owns this
+         # lock until ORT returns, even if its HTTP/Worker waiter is cancelled.
+         if not self._encoder_lock.acquire(blocking=False):
+             raise ReviewError("LOCAL_ENCODER_BUSY", "本地编码器正在执行；未排队或隐式重试。", 429)
+         try:
+-            return self.encoder.encode(texts)
++            return self.encoder.encode_documents(texts) if documents else self.encoder.encode(texts)
+         except ReviewError:
+             raise
+         except Exception as error:
+@@ -107,6 +109,22 @@
+             ) from error
+         finally:
+             self._encoder_lock.release()
++
++    @property
++    def token_budget(self):
++        # Preview only needs a tokenizer, even when ONNX is unavailable.
++        # Test encoders must explicitly provide their own budget contract.
++        if self._encoder is not None:
++            return self._encoder.token_budget
++        if self._token_budget is None:
++            if self.service.embedding_directory is None:
++                raise ReviewError(
++                    "LOCAL_MODEL_UNAVAILABLE", "需显式配置固定本地分词器；不使用字符估算。", 503
++                )
++            from specflow.planning.embeddings import LocalTokenBudget
++
++            self._token_budget = LocalTokenBudget(self.service.embedding_directory)
++        return self._token_budget
+ 
+     @property
+     def encoder(self):
+@@ -164,9 +182,10 @@
+             return "missing"
+         if row["status"] != "ready":
+             return row["status"]
+-        if json.loads(row["body"]).get("knowledge_fingerprint") != self.knowledge_fingerprint(
+-            conn, review, frozen
+-        ):
++        body = json.loads(row["body"])
++        if body.get("chunking_version") != CHUNKING_VERSION or body.get(
++            "knowledge_fingerprint"
++        ) != self.knowledge_fingerprint(conn, review, frozen):
+             return "stale"
+         return "ready"
+ 
+@@ -216,99 +235,158 @@
+                         {"previous_index": json.loads(existing["body"]) if existing else None},
+                     )
+             started = time.monotonic()
++            deadline = started + 20
+             units, missing, scanned_bytes, scanned_files = [], [], 0, 0
+ 
+-            # Every chunk retains fixed source identity and line ranges.
+-            def chunks(path, text, origin):
+-                lines = text.splitlines(keepends=True)
+-                start, body = 1, []
+-                for number, line in enumerate(lines, 1):
+-                    if body and (sum(map(len, body)) + len(line) > 900 or len(body) >= 24):
+-                        append(path, start, number - 1, "".join(body), origin)
+-                        body, start = [], number
+-                    body.append(line)
+-                if body:
+-                    append(path, start, len(lines), "".join(body), origin)
+-
+-            def append(path, start, end, text, origin):
+-                if not text.strip():
+-                    return
+-                unit = {
+-                    "path": path,
+-                    "start_line": start,
+-                    "end_line": end,
+-                    "text": text,
+-                    "project_id": review["project_id"],
+-                    "input_id": review["current_input_id"],
+-                    "status": "current",
+-                    **origin,
+-                }
+-                unit["kind"] = {"local_document": "knowledge_document"}.get(
+-                    origin["source_kind"], origin["source_kind"]
+-                )
+-                unit["id"] = "pu_" + digest(unit)
+-                units.append(unit)
++            def chunks(path, source_text, origin, *, already_scanned=False):
++                nonlocal scanned_bytes, scanned_files
++                if not already_scanned:
++                    size = len(source_text.encode())
++                    if scanned_files >= 2000 or scanned_bytes + size > 8 * 1024**2:
++                        missing.append({"path": path, "reason": "index_bound_not_scanned"})
++                        return
++                    scanned_files += 1
++                    scanned_bytes += size
++                try:
++                    for chunk in iter_chunks(
++                        source_text,
++                        path,
++                        budget,
++                        max_units=10000 - len(units),
++                        deadline=deadline,
++                    ):
++                        unit = {
++                            "path": path,
++                            "start_line": chunk.start_line,
++                            "end_line": chunk.end_line,
++                            "start_offset": chunk.start_offset,
++                            "end_offset": chunk.end_offset,
++                            "token_count": chunk.token_count,
++                            "text": chunk.text,
++                            "project_id": review["project_id"],
++                            "input_id": review["current_input_id"],
++                            "status": "current",
++                            **origin,
++                        }
++                        unit["kind"] = {"local_document": "knowledge_document"}.get(
++                            origin["source_kind"], origin["source_kind"]
++                        )
++                        unit["id"] = "pu_" + digest(unit)
++                        units.append(unit)
++                except ChunkingError as error:
++                    if str(error) == "chunk_unit_limit_exceeded":
++                        raise ReviewError(
++                            "RETRIEVAL_INDEX_TOO_LARGE", "索引单元超过10000；未提交部分索引。", 413
++                        ) from error
++                    if str(error) == "chunk_deadline_exceeded":
++                        raise ReviewError(
++                            "RETRIEVAL_INDEX_TIMEOUT", "切块超过共同期限；未提交部分索引。", 503
++                        ) from error
++                    raise ReviewError(
++                        "RETRIEVAL_CHUNK_INVALID", "无法生成满足固定预算的原文块。", 422
++                    ) from error
++
++            def read_file(item):
++                """Read consecutive bounded pages; discard the file on a gap."""
++                nonlocal scanned_bytes
++                pages, start, total = [], 1, None
++                while total is None or start <= total:
++                    if time.monotonic() >= deadline:
++                        missing.append(
++                            {
++                                "path": item["path"],
++                                "reason": "file_not_indexed_deadline",
++                                "unindexed_scope": "whole_file",
++                                "start_line": start,
++                            }
++                        )
++                        return None
++                    width = min(200, total - start + 1) if total is not None else 200
++                    while True:
++                        if time.monotonic() >= deadline:
++                            raise ReviewError("RETRIEVAL_INDEX_TIMEOUT", "读取超过共同期限。", 503)
++                        try:
++                            result = self.service.sources.execute(
++                                catalog,
++                                {
++                                    "tool": "read_file",
++                                    "path": item["path"],
++                                    "start_line": start,
++                                    "end_line": start + width - 1,
++                                },
++                            )
++                            break
++                        except ReviewError as error:
++                            if error.code != "SOURCE_TOO_LARGE":
++                                raise
++                            if width == 1:
++                                missing.append(
++                                    {
++                                        "path": item["path"],
++                                        "reason": "source_line_exceeds_64kib",
++                                        "unindexed_scope": "whole_file",
++                                        "start_line": start,
++                                    }
++                                )
++                                return None
++                            width = max(1, width // 2)
++                    if not result.get("evidence"):
++                        missing.append(
++                            {
++                                "path": item["path"],
++                                "reason": result.get("status", "unreadable"),
++                                "unindexed_scope": "whole_file",
++                                "start_line": start,
++                            }
++                        )
++                        return None
++                    excerpt = result["evidence"][0]
++                    if excerpt["start_line"] != start:
++                        raise ReviewError("SOURCE_INTEGRITY_INVALID", "正文页不是连续原文。")
++                    value = excerpt["excerpt"]
++                    scanned_bytes += len(value.encode())
++                    if scanned_bytes > 8 * 1024**2:
++                        missing.append(
++                            {
++                                "path": item["path"],
++                                "reason": "file_not_indexed_byte_bound",
++                                "unindexed_scope": "whole_file",
++                            }
++                        )
++                        return None
++                    pages.append(value)
++                    total = result["total_lines"]
++                    next_start = excerpt["end_line"] + 1
++                    if next_start <= start:
++                        raise ReviewError("SOURCE_INTEGRITY_INVALID", "正文读取未前进。")
++                    start = next_start
++                return "".join(pages)
+ 
+             try:
++                budget = self.token_budget
+                 for item in catalog["files"]:
+                     if (
+                         scanned_files >= 2000
+                         or scanned_bytes + item["bytes"] > 8 * 1024**2
+-                        or time.monotonic() - started > 20
++                        or time.monotonic() >= deadline
+                     ):
+                         missing.append({"path": item["path"], "reason": "index_bound_not_scanned"})
+                         continue
+                     scanned_files += 1
+                     # Same immutable object/cache reader as product read_file, without acceptance.
+-                    result = self.service.sources.execute(
+-                        catalog,
+-                        {
+-                            "tool": "read_file",
+-                            "path": item["path"],
+-                            "start_line": 1,
+-                            "end_line": 200,
+-                        },
+-                    )
+-                    if not result.get("evidence"):
+-                        missing.append(
+-                            {"path": item["path"], "reason": result.get("status", "unreadable")}
+-                        )
++                    source_text = read_file(item)
++                    if source_text is None:
+                         continue
+-                    texts = [result["evidence"][0]["excerpt"]]
+-                    for start in range(201, result["total_lines"] + 1, 200):
+-                        if (
+-                            scanned_bytes + sum(len(x.encode()) for x in texts) > 8 * 1024**2
+-                            or time.monotonic() - started > 20
+-                        ):
+-                            missing.append(
+-                                {
+-                                    "path": item["path"],
+-                                    "reason": "file_remainder_not_indexed",
+-                                    "start_line": start,
+-                                }
+-                            )
+-                            break
+-                        page = self.service.sources.execute(
+-                            catalog,
+-                            {
+-                                "tool": "read_file",
+-                                "path": item["path"],
+-                                "start_line": start,
+-                                "end_line": start + 199,
+-                            },
+-                        )
+-                        texts.append(page["evidence"][0]["excerpt"])
+-                    text = "".join(texts)
+-                    scanned_bytes += len(text.encode())
+                     chunks(
+                         item["path"],
+-                        text,
++                        source_text,
+                         {
+                             "source_kind": "git_file",
+                             "source_id": item["source_id"],
+                             "source_version": catalog["commit_sha"],
+                             "blob_oid": item["oid"],
+                         },
++                        already_scanned=True,
+                     )
+                 with self.store.read() as conn:
+                     knowledge_fingerprint = self.knowledge_fingerprint(conn, review, frozen)
+@@ -336,10 +414,6 @@
+                                 "source_refs": entry["source_refs"],
+                             },
+                         )
+-                if len(units) > 10000:
+-                    raise ReviewError(
+-                        "RETRIEVAL_INDEX_TOO_LARGE", "索引单元超过10000；未截断成完整索引。", 413
+-                    )
+                 if preview:
+                     return {
+                         "status": "preview_not_encoded",
+@@ -348,14 +422,18 @@
+                         "units": units,
+                         "missing": missing,
+                         "encoder_called": False,
++                        "chunking_version": CHUNKING_VERSION,
+                     }
+-                vectors = self.encode([unit["text"] for unit in units])
++                vectors = self.encode([unit["text"] for unit in units], documents=True)
+                 metadata = {
+                     "input_id": review["current_input_id"],
+                     "catalog_hash": frozen["catalog_hash"],
+                     "rules_version": frozen["rules_version"],
+                     "knowledge_fingerprint": knowledge_fingerprint,
+                     "encoder": self.encoder.identity,
++                    "chunking_version": CHUNKING_VERSION,
++                    "offset_unit": "unicode_code_points",
++                    "offset_base": "complete_source_text",
+                     "unit_count": len(units),
+                     "missing": missing,
+                     "coverage_complete": not missing,
+--- c3-before/src/specflow/planning/embeddings.py
++++ c3-after/src/specflow/planning/embeddings.py
+@@ -1,4 +1,4 @@
+-"""Optional, lazy, fixed-artifact CPU encoder; never downloads or calls a provider."""
++"""Lazy fixed-artifact encoder with independent query/document token budgets."""
+ 
+ import hashlib
+ import json
+@@ -11,12 +11,77 @@
+ TOKENIZER_HASH = "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8"
+ 
+ 
++def _verified(path, expected):
++    try:
++        with path.open("rb") as source:
++            actual = hashlib.file_digest(source, "sha256").hexdigest()
++    except OSError as error:
++        raise ReviewError(
++            "LOCAL_MODEL_UNAVAILABLE", "固定本地模型尚未准备；不会自动下载。", 503
++        ) from error
++    if actual != expected:
++        raise ReviewError(
++            "LOCAL_MODEL_INTEGRITY_INVALID", "本地模型/分词器hash与冻结版本不符。", 503
++        )
++    return path
++
++
++class LocalTokenBudget:
++    """Tokenizer-only, non-truncating view; no ONNX import or inference."""
++
++    max_tokens = 128
++
++    def __init__(self, directory):
++        try:
++            from tokenizers import Tokenizer
++        except ImportError as error:
++            raise ReviewError(
++                "RETRIEVAL_EXTRA_UNAVAILABLE", "缺少固定分词器依赖；未使用估算预算。", 503
++            ) from error
++        self.directory = Path(directory).resolve()
++        path = _verified(self.directory / "tokenizer.json", TOKENIZER_HASH)
++        self._tokenizer = Tokenizer.from_file(str(path))
++        self._tokenizer.no_truncation()
++        self._tokenizer.no_padding()
++
++    def count_tokens(self, text):
++        return len(self._tokenizer.encode(text, add_special_tokens=True).ids)
++
++    def encodings(self, texts):
++        return self._tokenizer.encode_batch(texts, add_special_tokens=True)
++
++
+ class LocalEncoder:
+     dimension = 384
+     max_tokens = 128
+     max_batch = 8
+ 
+     def __init__(self, directory):
++        self.directory = Path(directory).resolve()
++        self.token_budget = LocalTokenBudget(directory)
++        self._loaded = False
++        self.identity = {
++            "repository": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
++            "revision": MODEL_REVISION,
++            "sha256": MODEL_HASH,
++            "tokenizer_hash": TOKENIZER_HASH,
++            "pooling": "attention_mask_mean",
++            "normalization": "L2",
++            "dimension": 384,
++            "max_tokens": 128,
++            "document_overflow": "reject",
++            "query_overflow": "truncate",
++            "provider": "CPUExecutionProvider",
++        }
++
++    @property
++    def np(self):
++        self._load_backend()
++        return self._np
++
++    def _load_backend(self):
++        if self._loaded:
++            return
+         try:
+             import numpy as np
+             import onnxruntime as ort
+@@ -25,24 +90,7 @@
+             raise ReviewError(
+                 "RETRIEVAL_EXTRA_UNAVAILABLE", "需显式安装retrieval extra；未使用假向量。", 503
+             ) from error
+-        self.np = np
+-        self.directory = Path(directory).resolve()
+-        model, tokenizer = (
+-            self.directory / "onnx/model_quint8_avx2.onnx",
+-            self.directory / "tokenizer.json",
+-        )
+-        for path, expected in ((model, MODEL_HASH), (tokenizer, TOKENIZER_HASH)):
+-            try:
+-                with path.open("rb") as source:
+-                    actual = hashlib.file_digest(source, "sha256").hexdigest()
+-            except OSError as error:
+-                raise ReviewError(
+-                    "LOCAL_MODEL_UNAVAILABLE", "固定本地模型尚未准备；不会自动下载。", 503
+-                ) from error
+-            if actual != expected:
+-                raise ReviewError(
+-                    "LOCAL_MODEL_INTEGRITY_INVALID", "本地模型/分词器hash与冻结版本不符。", 503
+-                )
++        model = _verified(self.directory / "onnx/model_quint8_avx2.onnx", MODEL_HASH)
+         pooling = json.loads((self.directory / "1_Pooling/config.json").read_text())
+         if pooling["word_embedding_dimension"] != 384 or not pooling["pooling_mode_mean_tokens"]:
+             raise ReviewError("LOCAL_MODEL_INTEGRITY_INVALID", "池化配置不符。", 503)
+@@ -64,36 +112,71 @@
+             raise ReviewError("LOCAL_MODEL_SIGNATURE_INVALID", "模型输入端口不受支持。", 503)
+         if any(value != "tensor(int64)" for value in self.inputs.values()):
+             raise ReviewError("LOCAL_MODEL_SIGNATURE_INVALID", "模型输入类型不是int64。", 503)
+-        self.tokenizer = Tokenizer.from_file(str(tokenizer))
++        # This is a separate view; query truncation never mutates the counter.
++        self.tokenizer = Tokenizer.from_file(str(self.directory / "tokenizer.json"))
+         self.tokenizer.enable_truncation(max_length=self.max_tokens)
+         self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("<pad>"), pad_token="<pad>")
+-        self.identity = {
+-            "repository": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+-            "revision": MODEL_REVISION,
+-            "sha256": MODEL_HASH,
+-            "tokenizer_hash": TOKENIZER_HASH,
+-            "pooling": "attention_mask_mean",
+-            "normalization": "L2",
+-            "dimension": 384,
+-            "max_tokens": 128,
+-            "provider": "CPUExecutionProvider",
+-        }
++        self._np, self._loaded = np, True
+ 
+     def encode(self, texts):
++        """Preserve the existing public query truncation behavior."""
++        return self._encode(texts, documents=False)
++
++    def encode_documents(self, texts):
++        """Fail before inference if any document exceeds the full token budget."""
++        return self._encode(texts, documents=True)
++
++    def _encode(self, texts, *, documents):
+         if len(texts) > 10000 or any(
+             not isinstance(text, str) or not text.strip() for text in texts
+         ):
+             raise ReviewError("EMBEDDING_INPUT_INVALID", "编码输入为空或数量超限。", 422)
+-        np, result = self.np, []
++        if documents and any(
++            self.token_budget.count_tokens(text) > self.max_tokens for text in texts
++        ):
++            raise ReviewError(
++                "EMBEDDING_DOCUMENT_TOO_LONG",
++                "文档块超过128 token（含特殊标记）；未截断编码。",
++                422,
++            )
++        if not texts:
++            return []
++        self._load_backend()
++        np, result = self._np, []
+         for offset in range(0, len(texts), self.max_batch):
+-            encoded = self.tokenizer.encode_batch(texts[offset : offset + self.max_batch])
+-            arrays = {
+-                "input_ids": np.asarray([item.ids for item in encoded], dtype=np.int64),
+-                "attention_mask": np.asarray(
+-                    [item.attention_mask for item in encoded], dtype=np.int64
+-                ),
+-                "token_type_ids": np.asarray([item.type_ids for item in encoded], dtype=np.int64),
+-            }
++            batch = texts[offset : offset + self.max_batch]
++            if documents:
++                encoded = self.token_budget.encodings(batch)
++                width = max(len(item.ids) for item in encoded)
++                arrays = {
++                    "input_ids": np.asarray(
++                        [
++                            item.ids
++                            + [self.tokenizer.token_to_id("<pad>")] * (width - len(item.ids))
++                            for item in encoded
++                        ],
++                        dtype=np.int64,
++                    ),
++                    "attention_mask": np.asarray(
++                        [item.attention_mask + [0] * (width - len(item.ids)) for item in encoded],
++                        dtype=np.int64,
++                    ),
++                    "token_type_ids": np.asarray(
++                        [item.type_ids + [0] * (width - len(item.ids)) for item in encoded],
++                        dtype=np.int64,
++                    ),
++                }
++            else:
++                encoded = self.tokenizer.encode_batch(batch)
++                arrays = {
++                    "input_ids": np.asarray([item.ids for item in encoded], dtype=np.int64),
++                    "attention_mask": np.asarray(
++                        [item.attention_mask for item in encoded], dtype=np.int64
++                    ),
++                    "token_type_ids": np.asarray(
++                        [item.type_ids for item in encoded], dtype=np.int64
++                    ),
++                }
+             outputs = self.session.run(None, {key: arrays[key] for key in self.inputs})
+             tokens = next(
+                 (item for item in outputs if item.ndim == 3 and item.shape[-1] == 384), None
+--- c3-before/tests/planning/test_s3_faults.py
++++ c3-after/tests/planning/test_s3_faults.py
+@@ -151,8 +151,22 @@
+ class ContractEncoder:
+     identity = {"provider": "contract-double-not-semantic", "dimension": 2}
+ 
++    class WordBudget:
++        """Explicit fake budget for lifecycle fixtures, not a real tokenizer."""
++
++        max_tokens = 128
++
++        def count_tokens(self, text):
++            return len(text.split()) + 2
++
++    token_budget = WordBudget()
++
+     def encode(self, texts):
+         return [[1.0, 0.0] for text in texts]
++
++    def encode_documents(self, texts):
++        assert all(self.token_budget.count_tokens(value) <= 128 for value in texts)
++        return self.encode(texts)
+ 
+ 
+ def test_scope_union_is_normalized_bounded_and_unambiguous():

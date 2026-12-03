@@ -1,0 +1,32 @@
+[
+  {
+    "attempt": "01",
+    "source_artifact": "C:\\Users\\50469\\Documents\\Codex\\2026-11-10\\specflow-p3-live-evaluation\\runs\\PLX-CONFIG-01-attempt-01\\worker-evidence.json",
+    "call_id": "call_ef9b2195c0ca48cf8721c108fc122b8b",
+    "source_sha256": "6ff0b6b9f8d1759d6fd15cbae2774248310db7f453fb47e49011088e9562fc4b",
+    "action": {
+      "schema_version": "planning.s2.v1",
+      "action": "read_tool",
+      "arguments": {
+        "tool": "retrieve",
+        "query": "default permissions groups user settings tag document type",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "attempt": "02",
+    "source_artifact": "C:\\Users\\50469\\Documents\\Codex\\2026-11-10\\specflow-p3-live-evaluation\\runs\\PLX-CONFIG-01-attempt-02\\worker-evidence.json",
+    "call_id": "call_783663a1e2be44669be9c97bd1ce100d",
+    "source_sha256": "4adaec9de1bce543b8cdeab8566ae3fe5b74387e6e1cfc3209a7bed8a5893559",
+    "action": {
+      "schema_version": "planning.s2.v1",
+      "action": "read_tool",
+      "arguments": {
+        "tool": "directory",
+        "path_prefix": "src",
+        "level": "L2"
+      }
+    }
+  }
+]

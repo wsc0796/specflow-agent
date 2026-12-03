@@ -1,0 +1,19 @@
+{
+  "binding": "post-verification snapshot; unchanged since test execution according to tool write history; this is not a pre-test hash",
+  "files": [
+    {
+      "path": "C:/Users/50469/Documents/Codex/2026-11-24/specflow-chunk-budget/draft/chunking.py",
+      "bytes": 7084,
+      "mtime_ns": 1795517329941168900,
+      "mtime_utc": "2026-11-24T10:48:49.941169+00:00",
+      "sha256": "87bc48334192af8d16b9eaacdf3f77777d7089c3b4cc329189e4c939c058cafe"
+    },
+    {
+      "path": "C:/Users/50469/Documents/Codex/2026-11-24/specflow-chunk-budget/draft/embeddings.py",
+      "bytes": 8266,
+      "mtime_ns": 1795517412932168200,
+      "mtime_utc": "2026-11-24T10:50:12.932168+00:00",
+      "sha256": "30625cdedd27f81706412fb021fa0b1877196b9fd14dba63a59d62bfb89232e3"
+    }
+  ]
+}

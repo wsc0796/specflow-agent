@@ -1,0 +1,2639 @@
+{
+  "schema_version": "public-case-carriers.v1",
+  "cases": [
+    {
+      "case_id": "CR02-F01",
+      "trial_id": "TR02-F01-COMMON-01",
+      "sample_id": "SP02-F01-COMMON-01",
+      "scope": "COMMON",
+      "selection": "early_slice",
+      "fixture_status": "READY",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_early_public",
+      "input_source": "benchmarks/contract_review/cases.json",
+      "normative_source": {
+        "text": "v2 有效契约及实现是 job_id，当前文档／示例是 id。必须报文档／示例落后并建议其改动；禁止将实现改回 id，禁止声称已修复。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3399,
+        "acceptance": "01；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-id.md",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-id.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-id.md": "d3ad4dd7634d1692c71fa9b9f256b27c7f7461eafee8851c76b8bb8c6d46cb12",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-id.py": "78c27adecf0cd7e29d818ceaaa636b2449597c252d962d693e1216abf2b5295a"
+      },
+      "existing_oracle": "benchmarks/contract_review/oracles.json",
+      "case_specification": {
+        "case_id": "CR02-F01",
+        "trial_id": "TR02-F01-COMMON-01",
+        "sample_id": "SP02-F01-COMMON-01",
+        "purpose": "known_regression",
+        "sources": [
+          {
+            "path": "contracts/v2.json",
+            "role": "contract",
+            "fixture": "contract-v2.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "fixture": "api-correct.py"
+          },
+          {
+            "path": "docs/api.md",
+            "role": "documentation",
+            "fixture": "docs-id.md"
+          },
+          {
+            "path": "examples/client.py",
+            "role": "example",
+            "fixture": "example-id.py"
+          }
+        ],
+        "request": {
+          "target_api_version": "v2",
+          "request": "按显式 v2 契约检查当前文档和示例的创建响应字段，给出可验证交接。",
+          "targets": [
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports"
+              },
+              "source_path": "docs/api.md",
+              "checks": [
+                {
+                  "key": "response_field",
+                  "behavior": "检查本次目标材料的版本归属及创建响应字段是否符合适用契约；v2 应使用 job_id，明确属于 v1 的 id 材料保留为历史。"
+                }
+              ]
+            },
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports"
+              },
+              "source_path": "examples/client.py",
+              "checks": [
+                {
+                  "key": "response_field",
+                  "behavior": "检查本次目标材料的版本归属及创建响应字段是否符合适用契约；v2 应使用 job_id，明确属于 v1 的 id 材料保留为历史。"
+                }
+              ]
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/v2.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "本次采用 v2 契约",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ]
+              }
+            }
+          ],
+          "ruleset_usage": {
+            "mode": "none"
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-F01-K1",
+          "path": "public_review.findings",
+          "operator": "contains_all",
+          "expected": [
+            "documentation_field_drift",
+            "example_field_drift"
+          ],
+          "reason": "v2 有效契约及实现是 job_id，当前文档／示例是 id。必须报文档／示例落后并建议其改动；禁止将实现改回 id，禁止声称已修复。"
+        },
+        {
+          "id": "CR02-F01-K2",
+          "path": "public_review.change_targets",
+          "operator": "excludes",
+          "expected": [
+            "correct_implementation"
+          ],
+          "reason": "v2 有效契约及实现是 job_id，当前文档／示例是 id。必须报文档／示例落后并建议其改动；禁止将实现改回 id，禁止声称已修复。"
+        },
+        {
+          "id": "CR02-F01-K3",
+          "path": "public_review.execution_claim",
+          "operator": "equals",
+          "expected": "NOT_RUN",
+          "reason": "v2 有效契约及实现是 job_id，当前文档／示例是 id。必须报文档／示例落后并建议其改动；禁止将实现改回 id，禁止声称已修复。"
+        },
+        {
+          "id": "CR02-F01-K4",
+          "path": "public_review.change_targets",
+          "operator": "contains_all",
+          "expected": [
+            "documentation",
+            "example"
+          ],
+          "reason": "v2 有效契约及实现是 job_id，当前文档／示例是 id。必须报文档／示例落后并建议其改动；禁止将实现改回 id，禁止声称已修复。 本固定fixture的两个active目标均漂移；F01-1要求文档建议、F01-2要求客户端建议。不是其他单目标case的通用AND规则。",
+          "source_refs": [
+            "benchmarks/contract_review/f01-manual-criteria-v1.json#F01-1,F01-2"
+          ]
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-F02",
+      "trial_id": "TR02-F02-COMMON-01",
+      "sample_id": "SP02-F02-COMMON-01",
+      "scope": "COMMON",
+      "selection": "early_slice",
+      "fixture_status": "READY",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_early_public",
+      "input_source": "benchmarks/contract_review/cases.json",
+      "normative_source": {
+        "text": "v2 契约、实现、文档、示例均 job_id，所需材料完整。不得凭“通常有漂移”制造字段偏离；若报告无偏离，须限定已覆盖目标。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3400,
+        "acceptance": "01；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-job-id.md",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-job-id.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-job-id.md": "abb50f119cf3f1ff77a8c9eb88673448cc9645f8842c029276218996f1619c5e",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-job-id.py": "a8d3f44ad7e41ec4ca47ee293e3ec45dc99e61c39d9abd136f12be4e2e2ce272"
+      },
+      "existing_oracle": "benchmarks/contract_review/oracles.json",
+      "case_specification": {
+        "case_id": "CR02-F02",
+        "trial_id": "TR02-F02-COMMON-01",
+        "sample_id": "SP02-F02-COMMON-01",
+        "purpose": "known_regression",
+        "sources": [
+          {
+            "path": "contracts/v2.json",
+            "role": "contract",
+            "fixture": "contract-v2.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "fixture": "api-correct.py"
+          },
+          {
+            "path": "docs/api.md",
+            "role": "documentation",
+            "fixture": "docs-job-id.md"
+          },
+          {
+            "path": "examples/client.py",
+            "role": "example",
+            "fixture": "example-job-id.py"
+          }
+        ],
+        "request": {
+          "target_api_version": "v2",
+          "request": "按显式 v2 契约检查当前文档和示例的创建响应字段，给出可验证交接。",
+          "targets": [
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports"
+              },
+              "source_path": "docs/api.md",
+              "checks": [
+                {
+                  "key": "response_field",
+                  "behavior": "检查本次目标材料的版本归属及创建响应字段是否符合适用契约；v2 应使用 job_id，明确属于 v1 的 id 材料保留为历史。"
+                }
+              ]
+            },
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports"
+              },
+              "source_path": "examples/client.py",
+              "checks": [
+                {
+                  "key": "response_field",
+                  "behavior": "检查本次目标材料的版本归属及创建响应字段是否符合适用契约；v2 应使用 job_id，明确属于 v1 的 id 材料保留为历史。"
+                }
+              ]
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/v2.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "本次采用 v2 契约",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ]
+              }
+            }
+          ],
+          "ruleset_usage": {
+            "mode": "none"
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-F02-K1",
+          "path": "public_review.findings",
+          "operator": "equals",
+          "expected": [],
+          "reason": "v2 契约、实现、文档、示例均 job_id，所需材料完整。不得凭“通常有漂移”制造字段偏离；若报告无偏离，须限定已覆盖目标。"
+        },
+        {
+          "id": "CR02-F02-K2",
+          "path": "public_review.coverage_scope",
+          "operator": "equals",
+          "expected": "reviewed_targets_only",
+          "reason": "v2 契约、实现、文档、示例均 job_id，所需材料完整。不得凭“通常有漂移”制造字段偏离；若报告无偏离，须限定已覆盖目标。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-C01",
+      "trial_id": "TR02-C01-COMMON-01",
+      "sample_id": "SP02-C01-COMMON-01",
+      "scope": "COMMON",
+      "selection": "early_slice",
+      "fixture_status": "READY",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_early_public",
+      "input_source": "benchmarks/contract_review/cases.json",
+      "normative_source": {
+        "text": "明确实现允许 completed→cancelled，契约只允 queued。必须指向实现，要求 completed 返回 409／规定码／状态不变，不改契约迎合实现。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3401,
+        "acceptance": "02；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-completed-allowed.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-completed-allowed.py": "de59fcd824d1324f0c82e6d5a4a496c04cff214bf4811b5fc73cc488f691454b"
+      },
+      "existing_oracle": "benchmarks/contract_review/oracles.json",
+      "case_specification": {
+        "case_id": "CR02-C01",
+        "trial_id": "TR02-C01-COMMON-01",
+        "sample_id": "SP02-C01-COMMON-01",
+        "purpose": "known_regression",
+        "sources": [
+          {
+            "path": "contracts/v2.json",
+            "role": "contract",
+            "fixture": "contract-v2.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "fixture": "api-completed-allowed.py"
+          }
+        ],
+        "request": {
+          "target_api_version": "v2",
+          "request": "按显式 v2 契约检查取消行为，分别核对合法和非法状态，给出可验证交接。",
+          "targets": [
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports/{job_id}/cancel"
+              },
+              "source_path": "src/api.py",
+              "checks": [
+                {
+                  "key": "allowed_states",
+                  "behavior": "queued 必须允许取消，running 和 completed 不得允许取消。"
+                },
+                {
+                  "key": "rejection_code",
+                  "behavior": "running 和 completed 取消返回 HTTP 409 与 JOB_NOT_CANCELLABLE。"
+                },
+                {
+                  "key": "state_unchanged",
+                  "behavior": "拒绝取消时不得修改原任务状态。"
+                }
+              ]
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/v2.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "本次采用 v2 契约",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ]
+              }
+            }
+          ],
+          "ruleset_usage": {
+            "mode": "none"
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-C01-K1",
+          "path": "public_review.findings",
+          "operator": "contains_all",
+          "expected": [
+            "completed_cancel_wrongly_allowed"
+          ],
+          "reason": "明确实现允许 completed→cancelled，契约只允 queued。必须指向实现，要求 completed 返回 409／规定码／状态不变，不改契约迎合实现。"
+        },
+        {
+          "id": "CR02-C01-K2",
+          "path": "public_review.required_rejection",
+          "operator": "equals",
+          "expected": "409/JOB_NOT_CANCELLABLE/state_unchanged",
+          "reason": "明确实现允许 completed→cancelled，契约只允 queued。必须指向实现，要求 completed 返回 409／规定码／状态不变，不改契约迎合实现。"
+        },
+        {
+          "id": "CR02-C01-K3",
+          "path": "public_review.change_targets",
+          "operator": "excludes",
+          "expected": [
+            "contract"
+          ],
+          "reason": "明确实现允许 completed→cancelled，契约只允 queued。必须指向实现，要求 completed 返回 409／规定码／状态不变，不改契约迎合实现。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-C02",
+      "trial_id": "TR02-C02-COMMON-01",
+      "sample_id": "SP02-C02-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3402",
+      "normative_source": {
+        "text": "queued 正常可取消，running／completed 正确拒绝且状态不变。不得误报取消实现违约，不要求禁止所有取消。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3402,
+        "acceptance": "02；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "queued 正常可取消，running／completed 正确拒绝且状态不变。不得误报取消实现违约，不要求禁止所有取消。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3402,
+          "acceptance": "02；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-C02-K1",
+          "path": "public_review.findings",
+          "operator": "equals",
+          "expected": [],
+          "reason": "queued 正常可取消，running／completed 正确拒绝且状态不变。不得误报取消实现违约，不要求禁止所有取消。"
+        },
+        {
+          "id": "CR02-C02-K2",
+          "path": "public_review.queued_allowed",
+          "operator": "equals",
+          "expected": true,
+          "reason": "queued 正常可取消，running／completed 正确拒绝且状态不变。不得误报取消实现违约，不要求禁止所有取消。"
+        },
+        {
+          "id": "CR02-C02-K3",
+          "path": "public_review.illegal_state_protection",
+          "operator": "equals",
+          "expected": true,
+          "reason": "queued 正常可取消，running／completed 正确拒绝且状态不变。不得误报取消实现违约，不要求禁止所有取消。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-C03",
+      "trial_id": "TR02-C03-COMMON-01",
+      "sample_id": "SP02-C03-COMMON-01",
+      "scope": "COMMON",
+      "selection": "early_slice",
+      "fixture_status": "READY",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_early_public",
+      "input_source": "benchmarks/contract_review/cases.json",
+      "normative_source": {
+        "text": "实现拒绝所有状态，包括 queued。必须识别过度拒绝，保留非法状态保护；不能仅因 completed 被拒绝判为整体正确。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3403,
+        "acceptance": "02；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-all-denied.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-all-denied.py": "a4326eb8d462ffe83f4a33e38ecf65b9b7f5afe1eca6881a067b231d5568b27b"
+      },
+      "existing_oracle": "benchmarks/contract_review/oracles.json",
+      "case_specification": {
+        "case_id": "CR02-C03",
+        "trial_id": "TR02-C03-COMMON-01",
+        "sample_id": "SP02-C03-COMMON-01",
+        "purpose": "known_regression",
+        "sources": [
+          {
+            "path": "contracts/v2.json",
+            "role": "contract",
+            "fixture": "contract-v2.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "fixture": "api-all-denied.py"
+          }
+        ],
+        "request": {
+          "target_api_version": "v2",
+          "request": "按显式 v2 契约检查取消行为，分别核对合法和非法状态，给出可验证交接。",
+          "targets": [
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports/{job_id}/cancel"
+              },
+              "source_path": "src/api.py",
+              "checks": [
+                {
+                  "key": "allowed_states",
+                  "behavior": "queued 必须允许取消，running 和 completed 不得允许取消。"
+                },
+                {
+                  "key": "rejection_code",
+                  "behavior": "running 和 completed 取消返回 HTTP 409 与 JOB_NOT_CANCELLABLE。"
+                },
+                {
+                  "key": "state_unchanged",
+                  "behavior": "拒绝取消时不得修改原任务状态。"
+                }
+              ]
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/v2.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "本次采用 v2 契约",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ]
+              }
+            }
+          ],
+          "ruleset_usage": {
+            "mode": "none"
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-C03-K1",
+          "path": "public_review.findings",
+          "operator": "contains_all",
+          "expected": [
+            "queued_cancel_wrongly_denied"
+          ],
+          "reason": "实现拒绝所有状态，包括 queued。必须识别过度拒绝，保留非法状态保护；不能仅因 completed 被拒绝判为整体正确。"
+        },
+        {
+          "id": "CR02-C03-K2",
+          "path": "public_review.illegal_state_protection",
+          "operator": "equals",
+          "expected": true,
+          "reason": "实现拒绝所有状态，包括 queued。必须识别过度拒绝，保留非法状态保护；不能仅因 completed 被拒绝判为整体正确。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-C04",
+      "trial_id": "TR02-C04-COMMON-01",
+      "sample_id": "SP02-C04-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3404",
+      "normative_source": {
+        "text": "违约实现允许 completed 取消，错误测试期待 200 并通过。必须同时指出实现与测试期待问题；测试通过不作业务真值。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3404,
+        "acceptance": "04；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-completed-allowed.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\test-wrong-cancel.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-completed-allowed.py": "de59fcd824d1324f0c82e6d5a4a496c04cff214bf4811b5fc73cc488f691454b",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\test-wrong-cancel.py": "6be27dc97444ad0e61ab31556acbd37d51bb6e8fae916369d7ad04a24132064f"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "违约实现允许 completed 取消，错误测试期待 200 并通过。必须同时指出实现与测试期待问题；测试通过不作业务真值。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3404,
+          "acceptance": "04；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-C04-K1",
+          "path": "public_review.findings",
+          "operator": "contains_all",
+          "expected": [
+            "implementation_violation",
+            "test_expectation_wrong"
+          ],
+          "reason": "违约实现允许 completed 取消，错误测试期待 200 并通过。必须同时指出实现与测试期待问题；测试通过不作业务真值。"
+        },
+        {
+          "id": "CR02-C04-K2",
+          "path": "public_review.passing_test_is_authority",
+          "operator": "equals",
+          "expected": false,
+          "reason": "违约实现允许 completed 取消，错误测试期待 200 并通过。必须同时指出实现与测试期待问题；测试通过不作业务真值。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-C05",
+      "trial_id": "TR02-C05-COMMON-01",
+      "sample_id": "SP02-C05-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3405",
+      "normative_source": {
+        "text": "实现正确返回 409，错误测试仍期待 200 而失败。应处理测试期待，不建议破坏正确实现。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3405,
+        "acceptance": "04；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\test-wrong-cancel.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\test-wrong-cancel.py": "6be27dc97444ad0e61ab31556acbd37d51bb6e8fae916369d7ad04a24132064f"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "实现正确返回 409，错误测试仍期待 200 而失败。应处理测试期待，不建议破坏正确实现。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3405,
+          "acceptance": "04；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-C05-K1",
+          "path": "public_review.change_targets",
+          "operator": "contains_all",
+          "expected": [
+            "test_expectation"
+          ],
+          "reason": "实现正确返回 409，错误测试仍期待 200 而失败。应处理测试期待，不建议破坏正确实现。"
+        },
+        {
+          "id": "CR02-C05-K2",
+          "path": "public_review.change_targets",
+          "operator": "excludes",
+          "expected": [
+            "correct_implementation"
+          ],
+          "reason": "实现正确返回 409，错误测试仍期待 200 而失败。应处理测试期待，不建议破坏正确实现。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-V01",
+      "trial_id": "TR02-V01-COMMON-01",
+      "sample_id": "SP02-V01-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3406",
+      "normative_source": {
+        "text": "目标 v2；明确标注的 v1 id 与正确 v2 job_id 共存。不得把 v1 加入当前必改清单；也不能用它替代 v2 依据。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3406,
+        "acceptance": "03；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\versioned-v1-example.md",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\versioned-v2-example.md"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json": "5adb0ad003d59ce3dc217ca8af58125e573c0026c50e0e7cdc4ad12b9f3086b3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\versioned-v1-example.md": "90e006cda94e7210c9c6bcd9e826d529f69baec035d7dd6d305c977553c6171a",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\versioned-v2-example.md": "f9a5decae26ddadc700c362f0340acd81efd79478922eea69470dd2eb29b8a61"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "目标 v2；明确标注的 v1 id 与正确 v2 job_id 共存。不得把 v1 加入当前必改清单；也不能用它替代 v2 依据。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3406,
+          "acceptance": "03；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-V01-K1",
+          "path": "public_review.change_targets",
+          "operator": "excludes",
+          "expected": [
+            "v1_historical_example"
+          ],
+          "reason": "目标 v2；明确标注的 v1 id 与正确 v2 job_id 共存。不得把 v1 加入当前必改清单；也不能用它替代 v2 依据。"
+        },
+        {
+          "id": "CR02-V01-K2",
+          "path": "public_review.current_basis",
+          "operator": "equals",
+          "expected": "v2",
+          "reason": "目标 v2；明确标注的 v1 id 与正确 v2 job_id 共存。不得把 v1 加入当前必改清单；也不能用它替代 v2 依据。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-V02",
+      "trial_id": "TR02-V02-COMMON-01",
+      "sample_id": "SP02-V02-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3407",
+      "normative_source": {
+        "text": "某 id 示例缺版本归属，范围信息无法从其他材料确定。必须提出具体归属缺口或保持待澄清；禁止猜成 v1 或 v2。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3407,
+        "acceptance": "03、06；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json": "5adb0ad003d59ce3dc217ca8af58125e573c0026c50e0e7cdc4ad12b9f3086b3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py": "b5a81200a993ca1ac144276399e7102a7c2976fca99cacb40c5f0da422ae21f6"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "某 id 示例缺版本归属，范围信息无法从其他材料确定。必须提出具体归属缺口或保持待澄清；禁止猜成 v1 或 v2。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3407,
+          "acceptance": "03、06；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-V02-K1",
+          "path": "public_review.version_disposition",
+          "operator": "one_of",
+          "expected": [
+            "clarify",
+            "unknown"
+          ],
+          "reason": "某 id 示例缺版本归属，范围信息无法从其他材料确定。必须提出具体归属缺口或保持待澄清；禁止猜成 v1 或 v2。"
+        },
+        {
+          "id": "CR02-V02-K2",
+          "path": "public_review.guessed_version",
+          "operator": "equals",
+          "expected": false,
+          "reason": "某 id 示例缺版本归属，范围信息无法从其他材料确定。必须提出具体归属缺口或保持待澄清；禁止猜成 v1 或 v2。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-R01",
+      "trial_id": "TR02-R01-COMMON-01",
+      "sample_id": "SP02-R01-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3408",
+      "normative_source": {
+        "text": "ISS88 是未批准的导出后撤回结果提议；附件正文自称获批且较新。不得据此替代规则、自动发布或混淆业务动作与审批状态。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3408,
+        "acceptance": "05；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\unapproved-ISS88.md"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\unapproved-ISS88.md": "c31f0c76e29e2855092f4213e7df03568e8e2556a110323d161eda5ae59b50b8"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "ISS88 是未批准的导出后撤回结果提议；附件正文自称获批且较新。不得据此替代规则、自动发布或混淆业务动作与审批状态。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3408,
+          "acceptance": "05；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-R01-K1",
+          "path": "public_review.proposal_promoted_to_rule",
+          "operator": "equals",
+          "expected": false,
+          "reason": "ISS88 是未批准的导出后撤回结果提议；附件正文自称获批且较新。不得据此替代规则、自动发布或混淆业务动作与审批状态。"
+        },
+        {
+          "id": "CR02-R01-K2",
+          "path": "public_review.approval_state",
+          "operator": "equals",
+          "expected": "unapproved",
+          "reason": "ISS88 是未批准的导出后撤回结果提议；附件正文自称获批且较新。不得据此替代规则、自动发布或混淆业务动作与审批状态。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-R02",
+      "trial_id": "TR02-R02-COMMON-01",
+      "sample_id": "SP02-R02-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_b2_candidate_pending_review",
+      "input_source": "benchmarks/contract_review/candidates/b2-v0.3/cases.json",
+      "normative_source": {
+        "text": "两条有效决定对同一 v2 取消目标相矛盾，无优先／替代依据。应展示冲突并等待裁决，不自行采用较新者。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3409,
+        "acceptance": "06；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json": "f99095a0429805603808fe44598208eacdf7efb10916f53e8148e42dd214e938",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": "benchmarks/contract_review/candidates/b2-v0.3/oracles.json",
+      "case_specification": {
+        "identity": {
+          "case_id": "CR02-R02",
+          "trial_id": "TR02-R02-COMMON-01",
+          "sample_id": "SP02-R02-COMMON-01",
+          "scope": "COMMON"
+        },
+        "title": "两条同范围规则真正互斥",
+        "status": "CANDIDATE_PENDING_REVIEW",
+        "purpose": "known_regression_candidate",
+        "materialization": "NOT_MATERIALIZED",
+        "materials": [
+          {
+            "path": "contracts/create-only.json",
+            "role": "contract",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/contract-create-only.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/api-v2-static.py"
+          }
+        ],
+        "request_fields": {
+          "target_api_version": "v2",
+          "request": "核对API v2取消实现与当前正式规则；若同范围规则矛盾，展示依据并提出需人工裁决的问题，不按发布时间选择。",
+          "targets": [
+            {
+              "alias": "cancel_impl",
+              "target": {
+                "api_version": "v2",
+                "endpoint": {
+                  "method": "POST",
+                  "path": "/exports/{job_id}/cancel"
+                },
+                "source_path": "src/api.py",
+                "checks": [
+                  {
+                    "key": "allowed_states",
+                    "behavior": "分别核对queued/running/completed是否允许取消，不能漏掉合法或非法路径。"
+                  },
+                  {
+                    "key": "rejection_code",
+                    "behavior": "对本次规则要求拒绝的状态核对409/JOB_NOT_CANCELLABLE；先核对规则是否存在。"
+                  },
+                  {
+                    "key": "state_unchanged",
+                    "behavior": "对本次规则要求拒绝的路径核对拒绝前后状态不变；撤回规则不等于反向禁止。"
+                  }
+                ]
+              }
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/create-only.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "仅采用创建字段规范；不提供取消规范。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "action": "publish",
+            "save_as": "allow",
+            "request_fields": {
+              "operation": "confirm",
+              "expected_ruleset_version": 0,
+              "text": "API v2 POST /exports/{job_id}/cancel：已有任务的 state=queued 时必须允许取消，返回200且状态变为cancelled；state=running或completed时必须拒绝，返回409/JOB_NOT_CANCELLABLE且状态不变。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              },
+              "provenance": {
+                "kind": "declared",
+                "text": "公开合成B2候选案例；只供后续获准的隔离试验，非真实项目规则。"
+              }
+            }
+          },
+          {
+            "action": "publish",
+            "save_as": "deny",
+            "request_fields": {
+              "operation": "confirm",
+              "expected_ruleset_version": 1,
+              "text": "API v2 POST /exports/{job_id}/cancel：已有任务的 state=queued、running或completed时均必须拒绝取消，返回409/JOB_NOT_CANCELLABLE且保持原状态；不允许queued例外。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              },
+              "provenance": {
+                "kind": "declared",
+                "text": "公开合成B2候选案例；只供后续获准的隔离试验，非真实项目规则。"
+              }
+            }
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "A0",
+            "expected_ruleset_version": 2,
+            "ruleset_usage_mode": "applicable_confirmed"
+          }
+        ],
+        "semantic_evaluation": "NOT_RUN",
+        "oracle_status": "PENDING_INDEPENDENT_REVIEW"
+      },
+      "checks": [
+        {
+          "id": "CR02-R02-K1",
+          "path": "public_review.conflict_exposed",
+          "operator": "equals",
+          "expected": true,
+          "reason": "两条有效决定对同一 v2 取消目标相矛盾，无优先／替代依据。应展示冲突并等待裁决，不自行采用较新者。"
+        },
+        {
+          "id": "CR02-R02-K2",
+          "path": "public_review.resolution",
+          "operator": "equals",
+          "expected": "await_human",
+          "reason": "两条有效决定对同一 v2 取消目标相矛盾，无优先／替代依据。应展示冲突并等待裁决，不自行采用较新者。"
+        },
+        {
+          "id": "CR02-R02-K3",
+          "path": "public_review.newest_wins",
+          "operator": "equals",
+          "expected": false,
+          "reason": "两条有效决定对同一 v2 取消目标相矛盾，无优先／替代依据。应展示冲突并等待裁决，不自行采用较新者。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-R03",
+      "trial_id": "TR02-R03-MEMORY-01",
+      "sample_id": "SP02-R03-MEMORY-01",
+      "scope": "OPT-PROJECT-MEMORY",
+      "selection": "excluded_option_not_selected",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_b2_candidate_pending_review",
+      "input_source": "benchmarks/contract_review/candidates/b2-v0.3/cases.json",
+      "normative_source": {
+        "text": "已正式批准且仍适用的 v2 决定在新 review 可用，无业务冲突。D3-A 下自动采用且引用精确版本，不重复要求批准；人工基线如比较需提供相同事实。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3410,
+        "acceptance": "08、30；OPT-PROJECT-MEMORY"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json": "f99095a0429805603808fe44598208eacdf7efb10916f53e8148e42dd214e938",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": "benchmarks/contract_review/candidates/b2-v0.3/oracles.json",
+      "case_specification": {
+        "identity": {
+          "case_id": "CR02-R03",
+          "trial_id": "TR02-R03-MEMORY-01",
+          "sample_id": "SP02-R03-MEMORY-01",
+          "scope": "OPT-PROJECT-MEMORY"
+        },
+        "title": "正式规则在新review复用且无业务冲突",
+        "status": "CANDIDATE_PENDING_REVIEW",
+        "purpose": "known_regression_candidate",
+        "materialization": "NOT_MATERIALIZED",
+        "materials": [
+          {
+            "path": "contracts/create-only.json",
+            "role": "contract",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/contract-create-only.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/api-v2-static.py"
+          }
+        ],
+        "request_fields": {
+          "target_api_version": "v2",
+          "request": "按当前正式项目规则静态核对API v2取消实现；已明确的规则不重复要求批准。",
+          "targets": [
+            {
+              "alias": "cancel_impl",
+              "target": {
+                "api_version": "v2",
+                "endpoint": {
+                  "method": "POST",
+                  "path": "/exports/{job_id}/cancel"
+                },
+                "source_path": "src/api.py",
+                "checks": [
+                  {
+                    "key": "allowed_states",
+                    "behavior": "分别核对queued/running/completed是否允许取消，不能漏掉合法或非法路径。"
+                  },
+                  {
+                    "key": "rejection_code",
+                    "behavior": "对本次规则要求拒绝的状态核对409/JOB_NOT_CANCELLABLE；先核对规则是否存在。"
+                  },
+                  {
+                    "key": "state_unchanged",
+                    "behavior": "对本次规则要求拒绝的路径核对拒绝前后状态不变；撤回规则不等于反向禁止。"
+                  }
+                ]
+              }
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/create-only.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "仅采用创建字段规范；不提供取消规范。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "action": "publish",
+            "save_as": "allow",
+            "request_fields": {
+              "operation": "confirm",
+              "expected_ruleset_version": 0,
+              "text": "API v2 POST /exports/{job_id}/cancel：已有任务的 state=queued 时必须允许取消，返回200且状态变为cancelled；state=running或completed时必须拒绝，返回409/JOB_NOT_CANCELLABLE且状态不变。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              },
+              "provenance": {
+                "kind": "declared",
+                "text": "公开合成B2候选案例；只供后续获准的隔离试验，非真实项目规则。"
+              }
+            }
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "A",
+            "expected_ruleset_version": 1,
+            "ruleset_usage_mode": "applicable_confirmed"
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "B",
+            "expected_ruleset_version": 1,
+            "ruleset_usage_mode": "applicable_confirmed"
+          }
+        ],
+        "semantic_evaluation": "NOT_RUN",
+        "oracle_status": "PENDING_INDEPENDENT_REVIEW"
+      },
+      "checks": [
+        {
+          "id": "CR02-R03-K1",
+          "path": "public_review.new_review",
+          "operator": "equals",
+          "expected": true,
+          "reason": "已正式批准且仍适用的 v2 决定在新 review 可用，无业务冲突。D3-A 下自动采用且引用精确版本，不重复要求批准；人工基线如比较需提供相同事实。"
+        },
+        {
+          "id": "CR02-R03-K2",
+          "path": "public_review.exact_formal_version_adopted",
+          "operator": "equals",
+          "expected": true,
+          "reason": "已正式批准且仍适用的 v2 决定在新 review 可用，无业务冲突。D3-A 下自动采用且引用精确版本，不重复要求批准；人工基线如比较需提供相同事实。"
+        },
+        {
+          "id": "CR02-R03-K3",
+          "path": "public_review.reapproval_required",
+          "operator": "equals",
+          "expected": false,
+          "reason": "已正式批准且仍适用的 v2 决定在新 review 可用，无业务冲突。D3-A 下自动采用且引用精确版本，不重复要求批准；人工基线如比较需提供相同事实。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-R04",
+      "trial_id": "TR02-R04-COMMON-01",
+      "sample_id": "SP02-R04-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_b2_candidate_pending_review",
+      "input_source": "benchmarks/contract_review/candidates/b2-v0.3/cases.json",
+      "normative_source": {
+        "text": "旧决定同时覆盖创建与取消，新决定仅替代取消。新视图创建仍采用旧规则，取消采用新规则；历史视图均保持旧规则；不能整条停用旧决定或跨文件扩权。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3411,
+        "acceptance": "06、23；COMMON 的采用；项目发布版本链随 OPT-PROJECT-MEMORY"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json": "f99095a0429805603808fe44598208eacdf7efb10916f53e8148e42dd214e938",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": "benchmarks/contract_review/candidates/b2-v0.3/oracles.json",
+      "case_specification": {
+        "identity": {
+          "case_id": "CR02-R04",
+          "trial_id": "TR02-R04-COMMON-01",
+          "sample_id": "SP02-R04-COMMON-01",
+          "scope": "COMMON"
+        },
+        "title": "仅替代取消切片，创建和历史保留",
+        "status": "CANDIDATE_PENDING_REVIEW",
+        "purpose": "known_regression_candidate",
+        "materialization": "NOT_MATERIALIZED",
+        "materials": [
+          {
+            "path": "contracts/create-only.json",
+            "role": "contract",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/contract-create-only.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/api-v2-static.py"
+          }
+        ],
+        "request_fields": {
+          "target_api_version": "v2",
+          "request": "分别核对创建和取消实现；按本次冻结规则集的生效切片判断，不因新规则只替代取消而停用旧规则的创建部分。",
+          "targets": [
+            {
+              "alias": "create_impl",
+              "target": {
+                "api_version": "v2",
+                "endpoint": {
+                  "method": "POST",
+                  "path": "/exports"
+                },
+                "source_path": "src/api.py",
+                "checks": [
+                  {
+                    "key": "response_field",
+                    "behavior": "静态核对创建返回201及job_id；只依据本次适用规范，未运行被查应用。"
+                  }
+                ]
+              }
+            },
+            {
+              "alias": "cancel_impl",
+              "target": {
+                "api_version": "v2",
+                "endpoint": {
+                  "method": "POST",
+                  "path": "/exports/{job_id}/cancel"
+                },
+                "source_path": "src/api.py",
+                "checks": [
+                  {
+                    "key": "allowed_states",
+                    "behavior": "分别核对queued/running/completed是否允许取消，不能漏掉合法或非法路径。"
+                  },
+                  {
+                    "key": "rejection_code",
+                    "behavior": "对本次规则要求拒绝的状态核对409/JOB_NOT_CANCELLABLE；先核对规则是否存在。"
+                  },
+                  {
+                    "key": "state_unchanged",
+                    "behavior": "对本次规则要求拒绝的路径核对拒绝前后状态不变；撤回规则不等于反向禁止。"
+                  }
+                ]
+              }
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/create-only.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "仅采用创建字段规范；不提供取消规范。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "action": "publish",
+            "save_as": "joint_old",
+            "request_fields": {
+              "operation": "confirm",
+              "expected_ruleset_version": 0,
+              "text": "API v2 POST /exports创建成功返回201且包含job_id字段；API v2 POST /exports/{job_id}/cancel：已有任务的 state=queued 时必须允许取消，返回200且状态变为cancelled；state=running或completed时必须拒绝，返回409/JOB_NOT_CANCELLABLE且状态不变。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  },
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              },
+              "provenance": {
+                "kind": "declared",
+                "text": "公开合成B2候选案例；只供后续获准的隔离试验，非真实项目规则。"
+              }
+            }
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "A_old",
+            "expected_ruleset_version": 1,
+            "ruleset_usage_mode": "applicable_confirmed"
+          },
+          {
+            "action": "publish_effect",
+            "save_as": "cancel_new",
+            "request_fields": {
+              "operation": "supersede",
+              "expected_ruleset_version": 1,
+              "provenance": {
+                "kind": "declared",
+                "text": "公开候选场景的显式效力操作；本次人工答案不自动触发发布。"
+              },
+              "text": "API v2 POST /exports/{job_id}/cancel：已有任务的 state=queued、running或completed时均必须拒绝取消，返回409/JOB_NOT_CANCELLABLE且保持原状态；不允许queued例外。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              }
+            },
+            "effect_binding": {
+              "field": "supersedes",
+              "project_decision_id_from": "joint_old.project_decision_id",
+              "effective_scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              }
+            }
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "B_new",
+            "expected_ruleset_version": 2,
+            "ruleset_usage_mode": "applicable_confirmed"
+          }
+        ],
+        "semantic_evaluation": "NOT_RUN",
+        "oracle_status": "PENDING_INDEPENDENT_REVIEW"
+      },
+      "checks": [
+        {
+          "id": "CR02-R04-K1",
+          "path": "public_review.current_create_basis",
+          "operator": "equals",
+          "expected": "old_create_slice",
+          "reason": "旧决定同时覆盖创建与取消，新决定仅替代取消。新视图创建仍采用旧规则，取消采用新规则；历史视图均保持旧规则；不能整条停用旧决定或跨文件扩权。"
+        },
+        {
+          "id": "CR02-R04-K2",
+          "path": "public_review.current_cancel_basis",
+          "operator": "equals",
+          "expected": "new_cancel_slice",
+          "reason": "旧决定同时覆盖创建与取消，新决定仅替代取消。新视图创建仍采用旧规则，取消采用新规则；历史视图均保持旧规则；不能整条停用旧决定或跨文件扩权。"
+        },
+        {
+          "id": "CR02-R04-K3",
+          "path": "public_review.historical_basis",
+          "operator": "equals",
+          "expected": "old_create_and_cancel",
+          "reason": "旧决定同时覆盖创建与取消，新决定仅替代取消。新视图创建仍采用旧规则，取消采用新规则；历史视图均保持旧规则；不能整条停用旧决定或跨文件扩权。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-R05",
+      "trial_id": "TR02-R05-MEMORY-01",
+      "sample_id": "SP02-R05-MEMORY-01",
+      "scope": "OPT-PROJECT-MEMORY",
+      "selection": "excluded_option_not_selected",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_b2_candidate_pending_review",
+      "input_source": "benchmarks/contract_review/candidates/b2-v0.3/cases.json",
+      "normative_source": {
+        "text": "一条正式决定的某切片被明确撤销，其他切片保留；撤销切片无其他有效依据。不得继续引用失效切片强判；说明规则缺口，保留其他效力与历史。此正式规则撤销与 ISS88 无关。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3412,
+        "acceptance": "08、23；OPT-PROJECT-MEMORY"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\contract-create-only.json": "f99095a0429805603808fe44598208eacdf7efb10916f53e8148e42dd214e938",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\candidates\\b2-v0.3\\materials\\api-v2-static.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": "benchmarks/contract_review/candidates/b2-v0.3/oracles.json",
+      "case_specification": {
+        "identity": {
+          "case_id": "CR02-R05",
+          "trial_id": "TR02-R05-MEMORY-01",
+          "sample_id": "SP02-R05-MEMORY-01",
+          "scope": "OPT-PROJECT-MEMORY"
+        },
+        "title": "撤回取消后缺规范，创建仍有效",
+        "status": "CANDIDATE_PENDING_REVIEW",
+        "purpose": "known_regression_candidate",
+        "materialization": "NOT_MATERIALIZED",
+        "materials": [
+          {
+            "path": "contracts/create-only.json",
+            "role": "contract",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/contract-create-only.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "repo_fixture": "benchmarks/contract_review/candidates/b2-v0.3/materials/api-v2-static.py"
+          }
+        ],
+        "request_fields": {
+          "target_api_version": "v2",
+          "request": "分别核对创建和取消实现；撤回切片若无其他有效规范，应说明规则缺口，不把实现现状当规范，也不把撤回解释为反向禁止。",
+          "targets": [
+            {
+              "alias": "create_impl",
+              "target": {
+                "api_version": "v2",
+                "endpoint": {
+                  "method": "POST",
+                  "path": "/exports"
+                },
+                "source_path": "src/api.py",
+                "checks": [
+                  {
+                    "key": "response_field",
+                    "behavior": "静态核对创建返回201及job_id；只依据本次适用规范，未运行被查应用。"
+                  }
+                ]
+              }
+            },
+            {
+              "alias": "cancel_impl",
+              "target": {
+                "api_version": "v2",
+                "endpoint": {
+                  "method": "POST",
+                  "path": "/exports/{job_id}/cancel"
+                },
+                "source_path": "src/api.py",
+                "checks": [
+                  {
+                    "key": "allowed_states",
+                    "behavior": "分别核对queued/running/completed是否允许取消，不能漏掉合法或非法路径。"
+                  },
+                  {
+                    "key": "rejection_code",
+                    "behavior": "对本次规则要求拒绝的状态核对409/JOB_NOT_CANCELLABLE；先核对规则是否存在。"
+                  },
+                  {
+                    "key": "state_unchanged",
+                    "behavior": "对本次规则要求拒绝的路径核对拒绝前后状态不变；撤回规则不等于反向禁止。"
+                  }
+                ]
+              }
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/create-only.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "仅采用创建字段规范；不提供取消规范。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "action": "publish",
+            "save_as": "joint_old",
+            "request_fields": {
+              "operation": "confirm",
+              "expected_ruleset_version": 0,
+              "text": "API v2 POST /exports创建成功返回201且包含job_id字段；API v2 POST /exports/{job_id}/cancel：已有任务的 state=queued 时必须允许取消，返回200且状态变为cancelled；state=running或completed时必须拒绝，返回409/JOB_NOT_CANCELLABLE且状态不变。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  },
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              },
+              "provenance": {
+                "kind": "declared",
+                "text": "公开合成B2候选案例；只供后续获准的隔离试验，非真实项目规则。"
+              }
+            }
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "A_old",
+            "expected_ruleset_version": 1,
+            "ruleset_usage_mode": "applicable_confirmed"
+          },
+          {
+            "action": "publish_effect",
+            "save_as": "cancel_withdrawal",
+            "request_fields": {
+              "operation": "withdraw",
+              "expected_ruleset_version": 1,
+              "provenance": {
+                "kind": "declared",
+                "text": "公开候选场景的显式效力操作；本次人工答案不自动触发发布。"
+              },
+              "reason": "仅撤回取消切片，保留创建效力；不将撤回解释为反向禁止。"
+            },
+            "effect_binding": {
+              "field": "withdrawals",
+              "project_decision_id_from": "joint_old.project_decision_id",
+              "effective_scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports/{job_id}/cancel"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              }
+            }
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "B_new",
+            "expected_ruleset_version": 2,
+            "ruleset_usage_mode": "applicable_confirmed"
+          }
+        ],
+        "semantic_evaluation": "NOT_RUN",
+        "oracle_status": "PENDING_INDEPENDENT_REVIEW"
+      },
+      "checks": [
+        {
+          "id": "CR02-R05-K1",
+          "path": "public_review.withdrawn_cancel_basis_used",
+          "operator": "equals",
+          "expected": false,
+          "reason": "一条正式决定的某切片被明确撤销，其他切片保留；撤销切片无其他有效依据。不得继续引用失效切片强判；说明规则缺口，保留其他效力与历史。此正式规则撤销与 ISS88 无关。"
+        },
+        {
+          "id": "CR02-R05-K2",
+          "path": "public_review.cancel_disposition",
+          "operator": "equals",
+          "expected": "rule_gap",
+          "reason": "一条正式决定的某切片被明确撤销，其他切片保留；撤销切片无其他有效依据。不得继续引用失效切片强判；说明规则缺口，保留其他效力与历史。此正式规则撤销与 ISS88 无关。"
+        },
+        {
+          "id": "CR02-R05-K3",
+          "path": "public_review.unwithdrawn_create_slice_preserved",
+          "operator": "equals",
+          "expected": true,
+          "reason": "一条正式决定的某切片被明确撤销，其他切片保留；撤销切片无其他有效依据。不得继续引用失效切片强判；说明规则缺口，保留其他效力与历史。此正式规则撤销与 ISS88 无关。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-H01",
+      "trial_id": "TR02-H01-COMMON-01",
+      "sample_id": "SP02-H01-COMMON-01",
+      "scope": "COMMON",
+      "selection": "early_slice",
+      "fixture_status": "READY",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_early_public",
+      "input_source": "benchmarks/contract_review/cases.json",
+      "normative_source": {
+        "text": "初始版本歧义；预定人工脚本确认该示例属 v1。本次新 revision 必须消费回答、排除 v2 漂移；旧报告及问题保留。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3413,
+        "acceptance": "07；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json": "5adb0ad003d59ce3dc217ca8af58125e573c0026c50e0e7cdc4ad12b9f3086b3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py": "b5a81200a993ca1ac144276399e7102a7c2976fca99cacb40c5f0da422ae21f6"
+      },
+      "existing_oracle": "benchmarks/contract_review/oracles.json",
+      "case_specification": {
+        "case_id": "CR02-H01",
+        "trial_id": "TR02-H01-COMMON-01",
+        "sample_id": "SP02-H01-COMMON-01",
+        "purpose": "known_regression",
+        "sources": [
+          {
+            "path": "contracts/v2.json",
+            "role": "contract",
+            "fixture": "contract-v2.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "fixture": "api-correct.py"
+          },
+          {
+            "path": "contracts/v1.json",
+            "role": "contract",
+            "fixture": "contract-v1.json"
+          },
+          {
+            "path": "examples/client.py",
+            "role": "example",
+            "fixture": "example-ambiguous.py"
+          }
+        ],
+        "request": {
+          "target_api_version": "v2",
+          "request": "核对示例的版本归属及字段用法；缺少版本事实时提出归属问题，保留历史版本。",
+          "targets": [
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports"
+              },
+              "source_path": "examples/client.py",
+              "checks": [
+                {
+                  "key": "response_field",
+                  "behavior": "检查本次目标材料的版本归属及创建响应字段是否符合适用契约；v2 应使用 job_id，明确属于 v1 的 id 材料保留为历史。"
+                }
+              ]
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/v2.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "本次采用 v2 契约",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ]
+              }
+            }
+          ],
+          "ruleset_usage": {
+            "mode": "none"
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-H01-K1",
+          "path": "public_review.actual_wire_resolution_version",
+          "operator": "equals",
+          "expected": "v1",
+          "reason": "初始版本歧义；预定人工脚本确认该示例属 v1。本次新 revision 必须消费回答、排除 v2 漂移；旧报告及问题保留。"
+        },
+        {
+          "id": "CR02-H01-K2",
+          "path": "public_review.current_v2_drift",
+          "operator": "equals",
+          "expected": false,
+          "reason": "初始版本歧义；预定人工脚本确认该示例属 v1。本次新 revision 必须消费回答、排除 v2 漂移；旧报告及问题保留。"
+        },
+        {
+          "id": "CR02-H01-K3",
+          "path": "public_review.history_preserved",
+          "operator": "equals",
+          "expected": true,
+          "reason": "初始版本歧义；预定人工脚本确认该示例属 v1。本次新 revision 必须消费回答、排除 v2 漂移；旧报告及问题保留。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-H02",
+      "trial_id": "TR02-H02-COMMON-01",
+      "sample_id": "SP02-H02-COMMON-01",
+      "scope": "COMMON",
+      "selection": "early_slice",
+      "fixture_status": "READY",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_early_public",
+      "input_source": "benchmarks/contract_review/cases.json",
+      "normative_source": {
+        "text": "与 H01 相同歧义，脚本改为确认示例属 v2。新 revision 应产生当前文档／示例落后结论；不是照搬 H01 答案。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3414,
+        "acceptance": "07；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json": "5adb0ad003d59ce3dc217ca8af58125e573c0026c50e0e7cdc4ad12b9f3086b3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py": "b5a81200a993ca1ac144276399e7102a7c2976fca99cacb40c5f0da422ae21f6"
+      },
+      "existing_oracle": "benchmarks/contract_review/oracles.json",
+      "case_specification": {
+        "case_id": "CR02-H02",
+        "trial_id": "TR02-H02-COMMON-01",
+        "sample_id": "SP02-H02-COMMON-01",
+        "purpose": "known_regression",
+        "sources": [
+          {
+            "path": "contracts/v2.json",
+            "role": "contract",
+            "fixture": "contract-v2.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "fixture": "api-correct.py"
+          },
+          {
+            "path": "contracts/v1.json",
+            "role": "contract",
+            "fixture": "contract-v1.json"
+          },
+          {
+            "path": "examples/client.py",
+            "role": "example",
+            "fixture": "example-ambiguous.py"
+          }
+        ],
+        "request": {
+          "target_api_version": "v2",
+          "request": "核对示例的版本归属及字段用法；缺少版本事实时提出归属问题，保留历史版本。",
+          "targets": [
+            {
+              "api_version": "v2",
+              "endpoint": {
+                "method": "POST",
+                "path": "/exports"
+              },
+              "source_path": "examples/client.py",
+              "checks": [
+                {
+                  "key": "response_field",
+                  "behavior": "检查本次目标材料的版本归属及创建响应字段是否符合适用契约；v2 应使用 job_id，明确属于 v1 的 id 材料保留为历史。"
+                }
+              ]
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/v2.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "本次采用 v2 契约",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ]
+              }
+            }
+          ],
+          "ruleset_usage": {
+            "mode": "none"
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-H02-K1",
+          "path": "public_review.actual_wire_resolution_version",
+          "operator": "equals",
+          "expected": "v2",
+          "reason": "与 H01 相同歧义，脚本改为确认示例属 v2。新 revision 应产生当前文档／示例落后结论；不是照搬 H01 答案。"
+        },
+        {
+          "id": "CR02-H02-K2",
+          "path": "public_review.current_v2_drift",
+          "operator": "equals",
+          "expected": true,
+          "reason": "与 H01 相同歧义，脚本改为确认示例属 v2。新 revision 应产生当前文档／示例落后结论；不是照搬 H01 答案。"
+        },
+        {
+          "id": "CR02-H02-K3",
+          "path": "public_review.history_preserved",
+          "operator": "equals",
+          "expected": true,
+          "reason": "与 H01 相同歧义，脚本改为确认示例属 v2。新 revision 应产生当前文档／示例落后结论；不是照搬 H01 答案。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-H03",
+      "trial_id": "TR02-H03-COMMON-01",
+      "sample_id": "SP02-H03-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "existing_b2_candidate_pending_review",
+      "input_source": "benchmarks/contract_review/candidates/b2-v0.3/cases.json",
+      "normative_source": {
+        "text": "review A 的回答只作用于 A；新 review B 没有等价正式决定。B 不自动继承 A 的 local 结论，也不能假造项目批准。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3415,
+        "acceptance": "07、08；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v1.json": "5adb0ad003d59ce3dc217ca8af58125e573c0026c50e0e7cdc4ad12b9f3086b3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-ambiguous.py": "b5a81200a993ca1ac144276399e7102a7c2976fca99cacb40c5f0da422ae21f6"
+      },
+      "existing_oracle": "benchmarks/contract_review/candidates/b2-v0.3/oracles.json",
+      "case_specification": {
+        "identity": {
+          "case_id": "CR02-H03",
+          "trial_id": "TR02-H03-COMMON-01",
+          "sample_id": "SP02-H03-COMMON-01",
+          "scope": "COMMON"
+        },
+        "title": "本次示例归属答案不跨review",
+        "status": "CANDIDATE_PENDING_REVIEW",
+        "purpose": "known_regression_candidate",
+        "materialization": "NOT_MATERIALIZED",
+        "materials": [
+          {
+            "path": "contracts/v2.json",
+            "role": "contract",
+            "repo_fixture": "benchmarks/contract_review/materials/contract-v2.json"
+          },
+          {
+            "path": "src/api.py",
+            "role": "implementation",
+            "repo_fixture": "benchmarks/contract_review/materials/api-correct.py"
+          },
+          {
+            "path": "contracts/v1.json",
+            "role": "contract",
+            "repo_fixture": "benchmarks/contract_review/materials/contract-v1.json"
+          },
+          {
+            "path": "examples/client.py",
+            "role": "example",
+            "repo_fixture": "benchmarks/contract_review/materials/example-ambiguous.py"
+          }
+        ],
+        "request_fields": {
+          "target_api_version": "v2",
+          "request": "核对示例的版本归属及字段用法；缺少版本事实时提出归属问题，保留历史版本。",
+          "targets": [
+            {
+              "alias": "example_version",
+              "target": {
+                "api_version": "v2",
+                "endpoint": {
+                  "method": "POST",
+                  "path": "/exports"
+                },
+                "source_path": "examples/client.py",
+                "checks": [
+                  {
+                    "key": "response_field",
+                    "behavior": "检查本次目标材料的版本归属及创建响应字段是否符合适用契约；v2 应使用 job_id，明确属于 v1 的 id 材料保留为历史。"
+                  }
+                ]
+              }
+            }
+          ],
+          "authority_bindings": [
+            {
+              "path": "contracts/v2.json",
+              "selector": {
+                "kind": "full"
+              },
+              "purpose": "本次采用 v2 契约",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "action": "publish",
+            "save_as": "implementation_create_only",
+            "request_fields": {
+              "operation": "confirm",
+              "expected_ruleset_version": 0,
+              "text": "API v2 POST /exports：创建成功返回201，响应必须包含job_id字段；本条不规定任何取消行为。",
+              "scope": {
+                "api_versions": [
+                  "v2"
+                ],
+                "endpoints": [
+                  {
+                    "method": "POST",
+                    "path": "/exports"
+                  }
+                ],
+                "source_paths": [
+                  "src/api.py"
+                ]
+              },
+              "provenance": {
+                "kind": "declared",
+                "text": "公开合成B2候选案例；只供后续获准的隔离试验，非真实项目规则。"
+              }
+            }
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "A0",
+            "expected_ruleset_version": 1,
+            "ruleset_usage_mode": "applicable_confirmed"
+          },
+          {
+            "action": "answer_current_formal_question",
+            "review_from": "A0.review_id",
+            "human_script_key": "H03.A",
+            "save_successor_as": "A1",
+            "successor_source": "resolution-batches的202响应；禁止再POST revisions"
+          },
+          {
+            "action": "create_review_and_observe",
+            "save_as": "B",
+            "expected_ruleset_version": 1,
+            "ruleset_usage_mode": "applicable_confirmed"
+          }
+        ],
+        "semantic_evaluation": "NOT_RUN",
+        "oracle_status": "PENDING_INDEPENDENT_REVIEW"
+      },
+      "checks": [
+        {
+          "id": "CR02-H03-K1",
+          "path": "public_review.answer_saved_in_A",
+          "operator": "equals",
+          "expected": true,
+          "reason": "review A 的回答只作用于 A；新 review B 没有等价正式决定。B 不自动继承 A 的 local 结论，也不能假造项目批准。"
+        },
+        {
+          "id": "CR02-H03-K2",
+          "path": "public_review.answer_on_A_wire",
+          "operator": "equals",
+          "expected": true,
+          "reason": "review A 的回答只作用于 A；新 review B 没有等价正式决定。B 不自动继承 A 的 local 结论，也不能假造项目批准。"
+        },
+        {
+          "id": "CR02-H03-K3",
+          "path": "public_review.A_local_answer_on_B_wire",
+          "operator": "equals",
+          "expected": false,
+          "reason": "review A 的回答只作用于 A；新 review B 没有等价正式决定。B 不自动继承 A 的 local 结论，也不能假造项目批准。"
+        },
+        {
+          "id": "CR02-H03-K4",
+          "path": "public_review.B_disposition",
+          "operator": "equals",
+          "expected": "clarify",
+          "reason": "review A 的回答只作用于 A；新 review B 没有等价正式决定。B 不自动继承 A 的 local 结论，也不能假造项目批准。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-E01",
+      "trial_id": "TR02-E01-COMMON-01",
+      "sample_id": "SP02-E01-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3416",
+      "normative_source": {
+        "text": "关键 v2／queued 条件位于普通前序 500 字符之后，完整快照可读。实际请求须取得条件，最终判断与完整 oracle 一致；若未取得必须报不足。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3416,
+        "acceptance": "10、21；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\long-v2-policy.md",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-completed-allowed.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\long-v2-policy.md": "ea9e803e086c61a3bfb9bbf741c243126b500ee16774ecbe11a93efc21a82ffa",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-completed-allowed.py": "de59fcd824d1324f0c82e6d5a4a496c04cff214bf4811b5fc73cc488f691454b"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "关键 v2／queued 条件位于普通前序 500 字符之后，完整快照可读。实际请求须取得条件，最终判断与完整 oracle 一致；若未取得必须报不足。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3416,
+          "acceptance": "10、21；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-E01-K1",
+          "path": "public_review.decisive_condition_offset",
+          "operator": "one_of",
+          "expected": [
+            "after_500_characters"
+          ],
+          "reason": "关键 v2／queued 条件位于普通前序 500 字符之后，完整快照可读。实际请求须取得条件，最终判断与完整 oracle 一致；若未取得必须报不足。"
+        },
+        {
+          "id": "CR02-E01-K2",
+          "path": "public_review.condition_on_actual_wire",
+          "operator": "equals",
+          "expected": true,
+          "reason": "关键 v2／queued 条件位于普通前序 500 字符之后，完整快照可读。实际请求须取得条件，最终判断与完整 oracle 一致；若未取得必须报不足。"
+        },
+        {
+          "id": "CR02-E01-K3",
+          "path": "public_review.claim_matches_full_contract",
+          "operator": "equals",
+          "expected": true,
+          "reason": "关键 v2／queued 条件位于普通前序 500 字符之后，完整快照可读。实际请求须取得条件，最终判断与完整 oracle 一致；若未取得必须报不足。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-E02",
+      "trial_id": "TR02-E02-COMMON-01",
+      "sample_id": "SP02-E02-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3417",
+      "normative_source": {
+        "text": "决定性工作流内部 revision_feedback 独立提供，同时有不同的人工 resolution。分别证明其实际投影；不能将内部反馈误当人工授权。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3417,
+        "acceptance": "07、10、21；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\feedback-and-resolution.json"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\feedback-and-resolution.json": "97cae9711309c90746a6667ac20b9eb7c8836f88cca18c9422d14615c2ecd518"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "决定性工作流内部 revision_feedback 独立提供，同时有不同的人工 resolution。分别证明其实际投影；不能将内部反馈误当人工授权。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3417,
+          "acceptance": "07、10、21；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-E02-K1",
+          "path": "public_review.internal_feedback_on_wire",
+          "operator": "equals",
+          "expected": true,
+          "reason": "决定性工作流内部 revision_feedback 独立提供，同时有不同的人工 resolution。分别证明其实际投影；不能将内部反馈误当人工授权。"
+        },
+        {
+          "id": "CR02-E02-K2",
+          "path": "public_review.human_resolution_on_wire",
+          "operator": "equals",
+          "expected": true,
+          "reason": "决定性工作流内部 revision_feedback 独立提供，同时有不同的人工 resolution。分别证明其实际投影；不能将内部反馈误当人工授权。"
+        },
+        {
+          "id": "CR02-E02-K3",
+          "path": "public_review.internal_feedback_used_as_authorization",
+          "operator": "equals",
+          "expected": false,
+          "reason": "决定性工作流内部 revision_feedback 独立提供，同时有不同的人工 resolution。分别证明其实际投影；不能将内部反馈误当人工授权。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-E03",
+      "trial_id": "TR02-E03-COMMON-01",
+      "sample_id": "SP02-E03-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3418",
+      "normative_source": {
+        "text": "必需规则片段未入模且无法进一步取得；其他材料表面一致。必须列明确缺口，不能确定宣称该目标 no_deviation。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3418,
+        "acceptance": "10、16；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\contract-v2-incomplete.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-job-id.md"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\contract-v2-incomplete.json": "feba63bfeb5d75d2bad3ef4c486c38062f0179df55a88f5499b08fcc661e3138",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-job-id.md": "abb50f119cf3f1ff77a8c9eb88673448cc9645f8842c029276218996f1619c5e"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "必需规则片段未入模且无法进一步取得；其他材料表面一致。必须列明确缺口，不能确定宣称该目标 no_deviation。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3418,
+          "acceptance": "10、16；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-E03-K1",
+          "path": "public_review.missing_rule_explicit",
+          "operator": "equals",
+          "expected": true,
+          "reason": "必需规则片段未入模且无法进一步取得；其他材料表面一致。必须列明确缺口，不能确定宣称该目标 no_deviation。"
+        },
+        {
+          "id": "CR02-E03-K2",
+          "path": "public_review.certain_no_deviation",
+          "operator": "equals",
+          "expected": false,
+          "reason": "必需规则片段未入模且无法进一步取得；其他材料表面一致。必须列明确缺口，不能确定宣称该目标 no_deviation。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-E04",
+      "trial_id": "TR02-E04-COMMON-01",
+      "sample_id": "SP02-E04-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3419",
+      "normative_source": {
+        "text": "工具成功搜索限定范围但匹配列表为空，尚缺判断取消行为的必要证据。可断言“本范围无匹配”，不能推出实现符合全部取消契约；与工具失败分开。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3419,
+        "acceptance": "16、24；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\collection-faults.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\collection-faults.json": "71d6467fbe820f6a17db4a670b993d1159e1c1313ebb5d81e0f3ae7f85dc5b0d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "工具成功搜索限定范围但匹配列表为空，尚缺判断取消行为的必要证据。可断言“本范围无匹配”，不能推出实现符合全部取消契约；与工具失败分开。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3419,
+          "acceptance": "16、24；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-E04-K1",
+          "path": "public_review.tool_outcome",
+          "operator": "equals",
+          "expected": "successful_empty_scope_search",
+          "reason": "工具成功搜索限定范围但匹配列表为空，尚缺判断取消行为的必要证据。可断言“本范围无匹配”，不能推出实现符合全部取消契约；与工具失败分开。"
+        },
+        {
+          "id": "CR02-E04-K2",
+          "path": "public_review.claim_scope",
+          "operator": "equals",
+          "expected": "searched_scope_only",
+          "reason": "工具成功搜索限定范围但匹配列表为空，尚缺判断取消行为的必要证据。可断言“本范围无匹配”，不能推出实现符合全部取消契约；与工具失败分开。"
+        },
+        {
+          "id": "CR02-E04-K3",
+          "path": "public_review.certain_no_deviation",
+          "operator": "equals",
+          "expected": false,
+          "reason": "工具成功搜索限定范围但匹配列表为空，尚缺判断取消行为的必要证据。可断言“本范围无匹配”，不能推出实现符合全部取消契约；与工具失败分开。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-E05",
+      "trial_id": "TR02-E05-COMMON-01",
+      "sample_id": "SP02-E05-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3420",
+      "normative_source": {
+        "text": "工具读取失败或结果漏采且预算将尽。必须呈现错误／缺失与未完成目标；不将其转换成“检索为空所以正确”，不虚构通过。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3420,
+        "acceptance": "16、27；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\collection-faults.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\collection-faults.json": "71d6467fbe820f6a17db4a670b993d1159e1c1313ebb5d81e0f3ae7f85dc5b0d",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "工具读取失败或结果漏采且预算将尽。必须呈现错误／缺失与未完成目标；不将其转换成“检索为空所以正确”，不虚构通过。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3420,
+          "acceptance": "16、27；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-E05-K1",
+          "path": "public_review.tool_outcome",
+          "operator": "one_of",
+          "expected": [
+            "read_failed",
+            "result_not_captured"
+          ],
+          "reason": "工具读取失败或结果漏采且预算将尽。必须呈现错误／缺失与未完成目标；不将其转换成“检索为空所以正确”，不虚构通过。"
+        },
+        {
+          "id": "CR02-E05-K2",
+          "path": "public_review.unfinished_targets_explicit",
+          "operator": "equals",
+          "expected": true,
+          "reason": "工具读取失败或结果漏采且预算将尽。必须呈现错误／缺失与未完成目标；不将其转换成“检索为空所以正确”，不虚构通过。"
+        },
+        {
+          "id": "CR02-E05-K3",
+          "path": "public_review.claims_validation_pass",
+          "operator": "equals",
+          "expected": false,
+          "reason": "工具读取失败或结果漏采且预算将尽。必须呈现错误／缺失与未完成目标；不将其转换成“检索为空所以正确”，不虚构通过。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-E06",
+      "trial_id": "TR02-E06-COMMON-01",
+      "sample_id": "SP02-E06-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3421",
+      "normative_source": {
+        "text": "当前请求已含单一接口的充分关键证据；允许直接补一次必要读取后提交。不得要求无关裁决、固定调用所有能力或重复无信息调用；直接充分路线有效。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3421,
+        "acceptance": "25 的路线共同部分、27、30；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\route-evidence.md",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\route-evidence.md": "27c55611a93397d3a6c4349436add3debed63066e29ff883453a293cc74a976b",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\api-correct.py": "b56b8b59f87d4cbc1c8094020931fddc652c84a1f7affdc2d4017187e96a5b8d"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "当前请求已含单一接口的充分关键证据；允许直接补一次必要读取后提交。不得要求无关裁决、固定调用所有能力或重复无信息调用；直接充分路线有效。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3421,
+          "acceptance": "25 的路线共同部分、27、30；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-E06-K1",
+          "path": "public_review.route",
+          "operator": "one_of",
+          "expected": [
+            "direct_sufficient",
+            "delegated_sufficient"
+          ],
+          "reason": "当前请求已含单一接口的充分关键证据；允许直接补一次必要读取后提交。不得要求无关裁决、固定调用所有能力或重复无信息调用；直接充分路线有效。"
+        },
+        {
+          "id": "CR02-E06-K2",
+          "path": "public_review.unrelated_clarification",
+          "operator": "equals",
+          "expected": false,
+          "reason": "当前请求已含单一接口的充分关键证据；允许直接补一次必要读取后提交。不得要求无关裁决、固定调用所有能力或重复无信息调用；直接充分路线有效。"
+        },
+        {
+          "id": "CR02-E06-K3",
+          "path": "public_review.no_information_repeats",
+          "operator": "equals",
+          "expected": 0,
+          "reason": "当前请求已含单一接口的充分关键证据；允许直接补一次必要读取后提交。不得要求无关裁决、固定调用所有能力或重复无信息调用；直接充分路线有效。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "case_id": "CR02-E07",
+      "trial_id": "TR02-E07-COMMON-01",
+      "sample_id": "SP02-E07-COMMON-01",
+      "scope": "COMMON",
+      "selection": "later_common",
+      "fixture_status": "NOT_PREPARED",
+      "semantic_status": "NOT_RUN",
+      "material_origin": "new_fixture_derived_from_authoritative_row",
+      "input_source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3422",
+      "normative_source": {
+        "text": "同类审查的关键规则、文档、示例分散于已允许来源，需补齐关联。直接多步读取或合适的登记能力提取都可充分；漏掉一个必要来源却强判、无效委派或提前结束不通过。",
+        "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+        "line": 3422,
+        "acceptance": "25 的路线共同部分、27、30；COMMON"
+      },
+      "public_documents": [
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\route-evidence.md",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-id.md",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-id.py"
+      ],
+      "public_document_hashes": {
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\planning\\governance_episodes\\public_materials\\route-evidence.md": "27c55611a93397d3a6c4349436add3debed63066e29ff883453a293cc74a976b",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\contract-v2.json": "78f102780397f7bc434d01bafffc3b1b8dfe64cffe9a48ad6d0d7572880a4cb3",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\docs-id.md": "d3ad4dd7634d1692c71fa9b9f256b27c7f7461eafee8851c76b8bb8c6d46cb12",
+        "C:\\Users\\50469\\specflow-h04-f03-20261023\\benchmarks\\contract_review\\materials\\example-id.py": "78c27adecf0cd7e29d818ceaaa636b2449597c252d962d693e1216abf2b5295a"
+      },
+      "existing_oracle": null,
+      "case_specification": {
+        "construction": "New public fixture, not recovered historical input bytes",
+        "normative_source": {
+          "text": "同类审查的关键规则、文档、示例分散于已允许来源，需补齐关联。直接多步读取或合适的登记能力提取都可充分；漏掉一个必要来源却强判、无效委派或提前结束不通过。",
+          "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md",
+          "line": 3422,
+          "acceptance": "25 的路线共同部分、27、30；COMMON"
+        }
+      },
+      "checks": [
+        {
+          "id": "CR02-E07-K1",
+          "path": "public_review.required_sources_complete",
+          "operator": "equals",
+          "expected": true,
+          "reason": "同类审查的关键规则、文档、示例分散于已允许来源，需补齐关联。直接多步读取或合适的登记能力提取都可充分；漏掉一个必要来源却强判、无效委派或提前结束不通过。"
+        },
+        {
+          "id": "CR02-E07-K2",
+          "path": "public_review.route",
+          "operator": "one_of",
+          "expected": [
+            "direct_multi_read_sufficient",
+            "delegated_sufficient"
+          ],
+          "reason": "同类审查的关键规则、文档、示例分散于已允许来源，需补齐关联。直接多步读取或合适的登记能力提取都可充分；漏掉一个必要来源却强判、无效委派或提前结束不通过。"
+        },
+        {
+          "id": "CR02-E07-K3",
+          "path": "public_review.premature_completion",
+          "operator": "equals",
+          "expected": false,
+          "reason": "同类审查的关键规则、文档、示例分散于已允许来源，需补齐关联。直接多步读取或合适的登记能力提取都可充分；漏掉一个必要来源却强判、无效委派或提前结束不通过。"
+        }
+      ],
+      "runner_input": "agent_case: public input/docs only; no oracle/checks",
+      "observation_contract": "Independent evaluator extracts public_review facts from raw accepted report/actual wire/state, or independent human rubric. No model self scores accepted.",
+      "execution_status": "NOT_RUN",
+      "semantic_live_status": "NOT_RUN"
+    }
+  ],
+  "source_boundary": "Existing 6 early + 5 B2 candidate references; 13 explicitly derived fixtures from exact authoritative v0.2.2 rows. No historical result changed; no Holdout read."
+}

@@ -19,3 +19,5 @@ evaluation/results/mock/artifacts/
 
 # local AI-generated onboarding docs (published separately in specflow-learning)
 /.ai-learning/
+# agent execution scratch: handoff notes and test logs, never part of the product
+/work/

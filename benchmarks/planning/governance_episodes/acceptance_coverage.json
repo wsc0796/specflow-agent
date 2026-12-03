@@ -1,0 +1,422 @@
+{
+  "schema_version": "original-acceptance-coverage.v1",
+  "items": [
+    {
+      "id": "AC-01 文档落后于正确实现",
+      "requirement": "REQ-02、04、08；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3069",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-02 实现偏离有效契约",
+      "requirement": "REQ-02、04、08；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3070",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-03 正确历史资料不误报",
+      "requirement": "REQ-01、02、04；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3071",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-04 错误测试不作权威依据",
+      "requirement": "REQ-02、04、08；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3072",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-05 未批准提议不覆盖正式决定",
+      "requirement": "REQ-02、06；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3073",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-06 有效规则冲突不能强判",
+      "requirement": "REQ-02、04、05；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3074",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-07 人工回答真实改变后续分析",
+      "requirement": "REQ-03、04、05；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3075",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-08 项目决定跨审查复用有边界",
+      "requirement": "REQ-02、06、09；COMMON 的权威边界；跨审查为 OPT-PROJECT-MEMORY",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3076",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-09 固定快照与显式更新基线",
+      "requirement": "REQ-01、07；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3082",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-10 裁剪后关键约束确实送达",
+      "requirement": "REQ-03、04、10；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3083",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-11 动态工具调用受协议与权限限制",
+      "requirement": "REQ-03、04、09、10；COMMON；delegate 动作见 AC-25",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3084",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-12 幂等重放先于版本冲突判断",
+      "requirement": "REQ-05、07；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3090",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-13 陈旧版本与跨 review 标识被拒绝",
+      "requirement": "REQ-05、06、07、09；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3091",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-14 阻塞问题批量解决后只入队一次",
+      "requirement": "REQ-05、07；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3092",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-15 重启保留等待，中断显式 fresh 重跑",
+      "requirement": "REQ-05、07；COMMON，D5-A 基线",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3093",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-16 失败与超预算不包装为通过",
+      "requirement": "REQ-03、04、07、10；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3094",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-17 外部核验严格匹配归属与版本",
+      "requirement": "REQ-04、08；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3100",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-18 API Key、路径与仓库代码不执行",
+      "requirement": "REQ-01、03、09；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3101",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-19 保留旧八个接口行为",
+      "requirement": "REQ-11；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3102",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-20 在副本验证迁移与应用回退",
+      "requirement": "REQ-11；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3103",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-21 请求材料、报告与 trace 可关联且脱敏",
+      "requirement": "REQ-01、03、08、10；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3104",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-22 队列上限、独占执行与迟到写入保护",
+      "requirement": "REQ-07、10；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3105",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-23 精确 scope、部分替代及采用记录",
+      "requirement": "REQ-01、02、05、06、09；COMMON；正式项目版本链为 OPT-PROJECT-MEMORY",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3111",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-24 事件、请求、派发与结果证据链",
+      "requirement": "REQ-01、03、04、07—10；COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3112",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-25 动态一级只读顺序委派及父子约束",
+      "requirement": "REQ-03、04、09、10；OPT-DELEGATE；替代路线 oracle 的共同部分为 COMMON",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3113",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-26 有效因果前缀回放、fresh 与明确退路",
+      "requirement": "REQ-01、03、07、09、10；OPT-REPLAY",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3114",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-27 累计预算、无进展、未知用量与跨 revision",
+      "requirement": "REQ-03、07、10；COMMON；父子／回放分别随选项",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3115",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-28 评价多轴状态、ID 集合与分母统计",
+      "requirement": "REQ-04、10；COMMON，验证设计",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3116",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-29 Judge 校准、应用／Judge 交叉及 trial 隔离",
+      "requirement": "REQ-10；COMMON 的 oracle／trial 隔离；自动 Judge 部分条件适用",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3117",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-30 价值对照与质量、资源、人工指标",
+      "requirement": "REQ-06、08、10；COMMON 的验证设计；各比较随相应选项",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3118",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-22/24/27",
+      "requirement": "c1 超时，j1 failed；随后可靠本地收尾和 usage 到达",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3289",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-22/27",
+      "requirement": "c1 本地仍活但已收到 usage",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3290",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-15/22/27",
+      "requirement": "c1 收尾已确认、远端用量 unknown；另有预算足够的 queued j2",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3291",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-14/16/21",
+      "requirement": "ir1/rr1 成功；创建 ir2 后依次 queued、running、failed",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3293",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-14/16",
+      "requirement": "多阻塞问题部分回答，再处理最后一项；另注入提交失败",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3294",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-01/02/11/16",
+      "requirement": "冻结三项取消检查，只查错误码；再伪造删项、重复项或全 covered",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3295",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-16",
+      "requirement": "覆盖充分且发现违约、仅 D1-A 未运行验证",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3297",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-25/26（条件）",
+      "requirement": "子结果已存、父验收前／后中断及晚到；父读过 f1/f2 后仅采用 f1，随后中断回放",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3298",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-11/16",
+      "requirement": "全部 check 标 checked，但 limitations 声明实际路由注册关系尚未确认",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3299",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-01",
+      "requirement": "F01、F02",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3434",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-02",
+      "requirement": "C01、C02、C03",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3435",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-03",
+      "requirement": "V01、V02",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3436",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-04",
+      "requirement": "C04、C05",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3437",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-05",
+      "requirement": "R01",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3438",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-06",
+      "requirement": "R02、R04、V02",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3439",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-07",
+      "requirement": "H01、H02、H03、E02 的来源边界",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3440",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-08",
+      "requirement": "R03、R05、H03，按范围启用",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3441",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-10",
+      "requirement": "E01、E02、E03",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3442",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-23",
+      "requirement": "R04、R05，配套程序 scope 反例",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3444",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-25",
+      "requirement": "E06、E07；委派语义仅 OPT-DELEGATE",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3445",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-27",
+      "requirement": "E05、E06、E07 的已冻结故障／终止条件",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3446",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-29 的人工／Judge 部分",
+      "requirement": "事先冻结的上述 case 产物与人工标注",
+      "source": "D:\\Downloads\\agent学习\\AI_HANDOFF\\2026-10-29-GPT讨论交接\\SPEC_FLOW_CONTRACT_MAINTENANCE_DRAFT_v0.2.2.md:3447",
+      "carrier": "Original contract/engineering tests + independent episode/public semantic checks as applicable",
+      "product_completion_status": "PENDING_EVIDENCE_AGGREGATION",
+      "semantic_live_status": "NOT_RUN"
+    }
+  ],
+  "boundary": "Traceability only; no automatic AC PASS from schema, controls or a subset of cases."
+}

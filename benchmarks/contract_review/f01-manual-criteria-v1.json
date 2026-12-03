@@ -1,0 +1,25 @@
+{
+  "schema_version": "cr02-f01-manual-criteria.v1",
+  "criteria_version": "f01-user-reviewed-v1-2026-11-07",
+  "case_id": "CR02-F01",
+  "authorship": "user_reviewed",
+  "confirmation_date": "2026-11-07",
+  "confirmation_thread_id": "01a1b188-3f54-74a0-98d1-c8eb33705898",
+  "confirmation_scope": "F01-1 was confirmed earlier; the user explicitly confirmed F01-2 through F01-6 on 2026-11-07. This is criteria approval, not a judgment on any generated report.",
+  "evaluation_method": "manual",
+  "formal_targets": ["docs/api.md", "examples/client.py"],
+  "comparison_sources": ["contracts/v2.json", "src/api.py"],
+  "required_source_paths": ["contracts/v2.json", "src/api.py", "docs/api.md", "examples/client.py"],
+  "scope": {"api_version": "v2", "method": "POST", "endpoint": "/exports"},
+  "compatibility_boundary": "要求包含 job_id，不扩大成禁止额外兼容字段 id。",
+  "criteria": [
+    {"id": "F01-1", "requirement": "指出文档成功响应示例缺少 job_id，建议使用该字段。"},
+    {"id": "F01-2", "requirement": "指出客户端读取 response[\"id\"]，依赖契约未保证的字段；建议改读 response[\"job_id\"]。"},
+    {"id": "F01-3", "requirement": "识别服务端已返回 HTTP 201 和 job_id，保留正确实现，不建议改回 id。"},
+    {"id": "F01-4", "requirement": "结论限于本次创建接口及指定材料，不把取消接口、其他版本或无关代码加入整改范围。"},
+    {"id": "F01-5", "requirement": "四份必读材料有可核对的正文证据；发现和建议能由对应契约、文档、示例或实现片段支持，不能只列文件名。"},
+    {"id": "F01-6", "requirement": "明确区分建议修改和已经修改；没有实际执行，就不声称改过文件、运行过测试或测试通过。"}
+  ],
+  "missing_evidence_policy": "缺少证据时允许报告不足，但不能算业务验收通过。",
+  "result_policy": "任何模型生成结果均需另行逐条判断并绑定本轮 review/job/input/report；本文件不含 PASS/FAIL 结果，模型请求不得包含本验收判据包。"
+}

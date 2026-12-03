@@ -1,0 +1,72 @@
+{
+  "captured_utc": "2026-11-24T12:44:42.560513+00:00",
+  "tests_consumer_02": "30 passed, 1 warning in 140.31s; process exit 0; bound Python files unchanged throughout final consumer run",
+  "files": [
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/chunking.py",
+      "bytes": 7084,
+      "mtime_ns": 1795523358109091400,
+      "sha256": "87bc48334192af8d16b9eaacdf3f77777d7089c3b4cc329189e4c939c058cafe"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/embeddings.py",
+      "bytes": 8266,
+      "mtime_ns": 1795523358123620400,
+      "sha256": "30625cdedd27f81706412fb021fa0b1877196b9fd14dba63a59d62bfb89232e3"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/retrieval.py",
+      "bytes": 30176,
+      "mtime_ns": 1795524230192910300,
+      "sha256": "13ef7520074a4e15ba0be3da223b684cea227abf69f82616a4334decc31321d5"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_chunking.py",
+      "bytes": 4818,
+      "mtime_ns": 1795523448959873700,
+      "sha256": "1184e0d8fbe5db6d2e79ce06b06024d21e910ec63af0031a5e0d0a6d46b2e684"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_embedding_budget.py",
+      "bytes": 3439,
+      "mtime_ns": 1795523448957874800,
+      "sha256": "97885ee6414ebdfc61dbce6457564dfa2438a43fd51ab90a70afbb3b042e3246"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_chunking_integration.py",
+      "bytes": 12480,
+      "mtime_ns": 1795524230194923200,
+      "sha256": "91206eb35f06ac3a545b95ff7b8a1f220eb467ceb2b186fad729b231c52b3f30"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_s3_faults.py",
+      "bytes": 10859,
+      "mtime_ns": 1795524230189908600,
+      "sha256": "b0fc8ffd4dae7785940c8e22a6a83da8c3f404118828a0795d49410f32e6804c"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/scripts/planning/evaluate_chunking.py",
+      "bytes": 11614,
+      "mtime_ns": 1795523358194666200,
+      "sha256": "1ddb53876dac8aef0939fd2c69b250707b194b870a47d69be1d2e16494db12a9"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/fixtures/chunking-v2/corpus.json",
+      "bytes": 24127,
+      "mtime_ns": 1795523358209596500,
+      "sha256": "9c9235bcdd59c5753baf77ccdbb774e6b03547f03ec89972ea3fc74cb9400493"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/benchmarks/planning/retrieval-dev-v1.json",
+      "bytes": 8126,
+      "mtime_ns": 1794145260215024600,
+      "sha256": "94b7ef67ec97ba0ad855db9f9db9d4e2d858c8791e731257b21bcbbf78185e59"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/scripts/planning/evaluate_retrieval.py",
+      "bytes": 23106,
+      "mtime_ns": 1794454026896214600,
+      "sha256": "a5b4e88a725c19b93ff81c71da7bde8333a428595b78f8106be010a897e6a725"
+    }
+  ]
+}

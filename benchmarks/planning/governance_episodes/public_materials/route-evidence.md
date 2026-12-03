@@ -1,0 +1,1 @@
+Allowed sources: contracts/v2.json, docs/api.md, examples/client.py, src/api.py. E06 starts with sufficient single-interface evidence; E07 requires linking the three allowed contract/document/example sources. Direct sufficient investigation is legal.

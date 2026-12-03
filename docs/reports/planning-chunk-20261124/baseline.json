@@ -1,0 +1,14 @@
+[
+  {
+    "path": "src/specflow/planning/embeddings.py",
+    "bytes": 5281,
+    "mtime_ns": 1794183594381885600,
+    "copy": "docs/reports/planning-chunk-20261124/preimage/embeddings.py.before"
+  },
+  {
+    "path": "src/specflow/planning/retrieval.py",
+    "bytes": 25856,
+    "mtime_ns": 1795514941001394300,
+    "copy": "docs/reports/planning-chunk-20261124/preimage/retrieval.py.before"
+  }
+]

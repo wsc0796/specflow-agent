@@ -1,0 +1,22 @@
+# MySQL 迁移 CURRENT
+
+- 日期：2026-11-24；唯一 checkout：`C:/Users/50469/specflow-h04-f03-20261023`。
+- 阶段：P0/P1 基础切片已收尾，Astra 独立终审限定 PASS；不是业务迁移完成，禁止正式切换。
+- 审查来源：`/root/mysql_final_review`，2026-11-24，Astra/xhigh 受影响复审限定 PASS，唯一必修项关闭，无剩余必须修复项。
+- 首次终审：PARTIAL，指出探针脚本输出可覆盖既有产物（静态可达，未观察到实际覆盖）。已补输出独占创建和前置拒绝，14 项定点通过；同一审查者复核此修复后关闭该项，保留首次结论与修复记录。
+- 规格：`docs/tasks/MYSQL-P0-P1-2026-11-24.md`。
+- 角色：Astra/high 规划，GPT-6.1 Sol/high 执行，Astra/xhigh 独立终审已完成。本次 high 为最新明确要求，不修改旧全局模型配置。
+- 原回滚基线：`D:/Documents/SpecFlow-Backups/pre-mysql-20261123-195606`；Astra 已限定 PASS，旧 pending 元数据未同步，不改原备份。
+- 本轮证据：`D:/Documents/SpecFlow-Migration/mysql-p0-p1-20261124`；`private/connection.json` 为受限敏感配置，不输出正文。
+- 增量：8 个原备份根的原文件内容未变；仅新建本轮规格，已增量保护。见 `incremental.json`。
+- 实际环境：全新容器 `specflow-mysql-p1-f5e58be46e`、volume `specflow-mysql-p1-f5e58be46e-data`，仅 `127.0.0.1:26327`；固定本地 MySQL 8.4.11 image ID。未写既有 MySQL 或原 SQLite。
+- 已实现：可选 mysql extra；独立连接工厂；SQLite 原 PRAGMA；MySQL READ COMMITTED、utf8mb4、binary collation、UTC；业务 Database/ReviewStore 在连接/建表/owner 前拒绝 MySQL。
+- 最终 MySQL 基础探针：`mysql-foundation-collation-fixed.json` PASS。保留初次 ai_ci 观测和强化断言失败日志；不能用初次结果替代最终 collation 证据。
+- 定点：原受影响链 25 passed；最后 MySQL 分支修复后专用 7 passed。全 Ruff check/format 通过；完整 pytest 同一次运行 2663 passed / 3 skipped / 3 warnings，2084.73 秒，exit 0；`pytest-full.log` 保留。3 skipped 均为 Windows 符号链接条件。
+- 全量快照边界：全套启动后仅补 MySQL 后置 collation 回调及专用测试；默认 SQLite/业务路径未再改。最终专用测试和真实 MySQL 已复验，不声称最终快照重新全量运行。
+- 终审修复快照：随后只改 `scripts/mysql_foundation_probe.py` 并新增 `tests/test_mysql_foundation_probe.py`；未改业务源码。最终 14 passed / 0.76 秒，修改 Python 文件 Ruff check/format 通过；未重建 MySQL 或重跑全套。最终清单 11 文件（4 改、7 新），见更新后的 delivery 文件。
+- 环境收尾：精确 sync 曾移除 10 个原 retrieval 包，现已按原版本全部恢复，无原包缺失/升级；新增仅 MySQL 所需 4 包，默认 uv run 未移除 extras。恢复后 retrieval/连接定点 34 passed / 1 warning，78.04 秒；当前没有测试在运行。
+- 最后核对：源 data/specflow.db、live-onboarding 的 planning.sqlite/budget.sqlite、共享预算库全部与原字节归档 SHA-256 一致，均无 WAL/SHM/journal；证据 `original-runtime-databases-final.json`，未扩展全量重验。
+- 下一步：本轮 P0/P1 收尾停止；P2/P3/P4、历史搬迁与正式切换均为 NOT_RUN，须按后续冻结规格推进。正式部署/数据范围/是否长期保留 SQLite 尚待后续具体方案。
+- 禁止：真实模型、旧授权恢复、提交推送部署、覆盖删除库/备份、正式停服务/切换。回滚前必须先另存新增数据和累计账本。
+- 主聊天上下文观测：2026-11-24T02:52:42.213Z（北京时间 10:52:42），自身 rollout 白名单 token_count 的 last_token_usage.total_tokens=123105 / model_context_window=828400，约 14.86%，未触发 50% 交接。仅该时点主聊天值，非本执行子代理比例、非账户额度。监督工具另输出 healthy，但检测旧 `.claude` session，不能用于本 Codex 百分比证明。

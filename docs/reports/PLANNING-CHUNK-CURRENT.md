@@ -1,0 +1,22 @@
+# 切块预算修正 CURRENT
+
+- 日期：2026-11-25（接续2026-11-24任务与证据目录）；任务：SF-CHUNK-IMPROVE；执行 GPT-6.1 Sol / xhigh。
+- 阶段：SF-CHUNK整项完成，限定PASS；P2目录摘要问题已关闭，结合C1/C2及其余C3未变部分PASS，无剩余修复。源码稳定，本任务不再写产品源码，也没有测试正在运行。`acceptance_state=COMPLETE_SCOPED_PASS`；`e0_product_run_allowed=true`。
+- 最终审查：Astra只读终审来源 `/root/chunk_directory_final_review`，2026-11-25；仅复查P2局部修复，复用C1/C2及其余C3既有PASS。无需新增复审或重复验证；前阶段结论、原红日志与修前/修后版本全部保留。
+- E0交接边界：true仅表示本切块任务已停止写产品源码，E0可按其自身方案开展独立离线受控验证；不授权真实模型调用、旧库写入、全库运行或产品源码修改。E0另遵其自身方案与授权，本任务未执行E0。
+- 交接：P3于北京时间2026-11-24 20:27:19明确RELEASED/限定PASS。接线前原文与版本见 `planning-chunk-20261124/c3-baseline.json` / `c3-preimage/`；最终源版本见 `final-source-versions.json`，三共享文件局部差异见 `c3-focused.diff`。P3 CURRENT/源快照未改。
+- 规格：`docs/tasks/PLANNING-CHUNK-BUDGET-2026-11-24.md`。
+- 基线：相关 planning 文件/测试/脚本为未跟踪 WIP，不用 HEAD 代替源码。embeddings.py 原始 5281 字节，mtime 2026-11-09 08:19:54；retrieval.py 原始 25856 字节，mtime 2026-11-24 18:09:01。首次修改前留独立原文副本。
+- MySQL P3 共享交接已完成；retrieval保留 `business_sql.ensure_row` 等既有适配。本轮只补切块接线；未运行MySQL业务验收，不把P3全量结果当本轮最终源码全量结果。
+- 本地固定模型目录存在；当前 `.venv` 可导入 tokenizers / onnxruntime / numpy / pytest / ruff。此事实尚不证明模型完整性或真实编码/分词验收。
+- 暂存历史：P3验收期间草案移到仓库外 `C:/Users/50469/Documents/Codex/2026-11-24/specflow-chunk-budget/draft/`；交接后已按规格落正式源码/测试/脚本路径，外部已审草案保持原样供复查。
+- 独立结果：纯模块与真实固定分词器 22 passed（3.01秒）；真实固定本地编码器单项 1 passed（2.70秒）；草案 Ruff通过。详见 `planning-chunk-20261124/独立草案阶段报告.md`。
+- 固定小夹具：旧18块16超128，新72块0超限/原文遗漏0/重叠0；单元4倍、合成JSON约3.62倍、一次编码观测0.480→1.797秒。独立dense围栏查询有退化，真实产品rank关键词/混合四查询Top3/5均覆盖；不等于既有产品Dev通过，不调整策略迎合四查询。
+- C3/C4结果：首批新模块/真实分词/编码及4接线27pass/28.45秒；补足7接线后首轮S3为3fail/31pass/93.44秒，定位并修正显式测试预算后最终7接线+23个S3消费者30pass/140.31秒。最终8文件Ruff check/format均返回0，原始日志齐备。真实冻结产品Dev全部原门槛通过，72请求；hybrid Recall@5=.95/MRR@5=.755833、精确Top1=1.0。原Dev/query/qrels/评测脚本未改，Holdout未读。详见 `planning-chunk-20261124/C3-C4-接线与验收报告.md` / `verification-commands.json`。
+- 独立终审历史：C1/C2草案范围PASS，绑定 `chunking.py` SHA256 `87bc48334192af8d16b9eaacdf3f77777d7089c3b4cc329189e4c939c058cafe`、`embeddings.py` SHA256 `30625cdedd27f81706412fb021fa0b1877196b9fd14dba63a59d62bfb89232e3`，均为事后绑定；早期Ruff仅工具输出补录。其后C3真实验证及原始Ruff日志已补齐，Astra仅剩P2目录摘要点待复审，不再使用早期“产品接线/Dev未执行”的阶段描述。
+- 2026-11-25局部修复：directory在首行块中按最小start_offset选overview，后续同一行块不再按ID覆盖；同一行空白前缀取最早保留块，空白首行被略过仍无overview。修前2fail/1pass（5.24秒），修后3参数回归与3个直接目录消费者6pass（11.71秒），两改动文件Ruff各返回0；Astra最终复查已关闭P2。证据与最终新版本：`planning-chunk-20261124/directory-p2-20261125/`；不覆盖旧C3快照，不重跑Dev/全库/模型。
+- 失效条件口径：status实际比较切块策略版本与知识指纹；tokenizer身份仅为元数据，并非独立动态失效条件。27/34/30是重叠的不同批次，不能求和成总通过数。
+- C3硬边界：offset相对传入文本，中间页失败不得把两侧拼成假连续原文；整文件missing或保留真实分段基准。全局10000单元使用剩余额度和共同deadline；失败前已生成前缀不可提交成完整索引。文档编码沿用原物理编码锁；preview只用token_budget；策略版本使旧索引stale；来源/授权/输入/原文证据边界保持。
+- 非阻塞口径：旧专项JSON的 `max_tokens_including_specials_per_unit=512` 实际是候选完整正文前缀总预算；新专项脚本已改名 `candidate_text_total_token_budget_including_specials`，旧原始证据不改。正式原文读取成本不由该指标证明。
+- NOT_RUN：最终源码全库套件、MySQL业务运行、远端模型、Holdout、完整Agent语义采用/ROI、E0。限定PASS不扩张为这些范围的验证结论。
+- 收尾：本任务完成并停止，不新增实现/测试/复审。禁止全库套件、真实远端、运行库/迁移库写入及提交推送；不改面试稿。
