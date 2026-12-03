@@ -11,6 +11,7 @@ from test_runtime_evaluation import runtime as offline_runtime
 from test_runtime_evaluation import submit_and_wait
 from test_runtime_evaluation import trial_source as trial_source
 from test_s1 import fixed_git as fixed_git
+from test_s3_faults import ContractEncoder
 
 from specflow.contract_review.common import canonical, digest
 from specflow.contract_review.provider import ProviderFailure
@@ -346,13 +347,7 @@ def test_real_worker_live_contract_with_controlled_transport(tmp_path, trial_sou
         assert status["status"] == "delivered", status
         domain = app.state.contract_reviews.planning
 
-        class ExplicitContractEncoder:
-            identity = {"provider": "test-contract-not-semantic", "dimension": 2}
-
-            def encode(self, texts):
-                return [[1.0, 0.0] for _ in texts]
-
-        domain.retrieval._encoder = ExplicitContractEncoder()
+        domain.retrieval._encoder = ContractEncoder()
         availability = domain.tool_availability(status["planning_id"])
         assert availability["encoder_configured"] and availability["build_index"]["available"]
         assert not availability["index_ready"] and not availability["retrieve"]["available"]

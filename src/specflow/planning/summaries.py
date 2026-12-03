@@ -8,7 +8,7 @@ from specflow.business_sql import insert_full_value, sql_for
 from specflow.contract_review.common import ReviewError, canonical, identity, now
 from specflow.contract_review.sources import strict_json
 from specflow.planning.governance_protocol import SummaryResult, is_governed
-from specflow.planning.selection import projection_size, select_context
+from specflow.planning.selection import projection_pressure, select_context
 
 RECOVERABLE_LOCAL_ERRORS = frozenset(
     {"CALL_RESULT_UNKNOWN", "INTERRUPTED", "DEADLINE_EXCEEDED", "STALE_EXECUTION"}
@@ -396,12 +396,9 @@ class Summaries:
         new = [item for item in state["observations"] if item["call_id"] not in covered]
         if len(completed_or_attempted) >= settings["summary_calls_per_job"]:
             return False
-        threshold = (
-            frozen["execution_profile"]["context_characters"] * settings["summary_trigger_fraction"]
-        )
         if requested is None and (
             len(new) < settings["summary_min_new_observations"]
-            or projection_size(data, "analysis", frozen) < threshold
+            or projection_pressure(data, "analysis", frozen) < settings["summary_trigger_fraction"]
         ):
             return False
         summary_data = select_context(

@@ -7,6 +7,7 @@ from pydantic import Field, TypeAdapter, field_validator, model_validator
 from specflow.contract_review.schemas import ProviderBinding, StrictModel, repo_path
 from specflow.planning.applicability import TaskActivities
 from specflow.planning.source_scope import SourceScope
+from specflow.planning.token_budget import MODEL, REVISION, WINDOW
 
 Text = Annotated[str, Field(min_length=1, max_length=4000)]
 Refs = Annotated[list[str], Field(min_length=1, max_length=40)]
@@ -44,6 +45,15 @@ class CreatePlanning(StrictModel):
         return self
 
 
+class TokenBudgetSettings(StrictModel):
+    """Explicit offline model binding; absent on historical serialized profiles."""
+
+    model_id: Literal[MODEL] = MODEL
+    revision: Literal[REVISION] = REVISION
+    artifact_directory: Annotated[str, Field(min_length=1, max_length=2048)]
+    context_window_tokens: Annotated[int, Field(ge=1024, le=WINDOW)] = WINDOW
+
+
 class PlanningProfile(StrictModel):
     profile_id: Annotated[str, Field(min_length=1, max_length=128)]
     execution_mode: Literal["test"] = "test"
@@ -57,6 +67,9 @@ class PlanningProfile(StrictModel):
     tool_timeout_seconds: Annotated[float, Field(gt=0, le=30)] = 30.0
     context_characters: Annotated[int, Field(ge=1000, le=120000)] = 120000
     max_output_tokens: Annotated[int, Field(ge=1, le=8000)] = 8000
+    token_budget: TokenBudgetSettings | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     dependency_retry_limit: Literal[0] = 0
     options: dict[Literal["replay"], Literal[False]] = Field(
         default_factory=lambda: {"replay": False}
@@ -73,6 +86,17 @@ class PlanningProfile(StrictModel):
         "rules_version、basis_sequence，"
         "按已接受证据核对方案完整性与边界。accept 仅批准保存；问题给 revise 或 reject。"
     )
+
+    @model_validator(mode="after")
+    def token_identity(self):
+        if self.token_budget and (
+            self.model != self.token_budget.model_id
+            or self.execution_mode != "test"
+            or getattr(self, "provider_binding", None) is not None
+            or self.max_output_tokens >= self.token_budget.context_window_tokens
+        ):
+            raise ValueError("Token budget requires the matching offline model and output reserve")
+        return self
 
 
 class ListTree(StrictModel):
@@ -288,6 +312,22 @@ class S3ProviderProfile(S3Profile):
 
 
 def registered_profile(raw):
+    configured = dict(raw)
+    lanes = configured.pop("sqlite_io_lanes", None)
+    profile = _registered_profile(configured)
+    if lanes is not None:
+        if (
+            lanes is not True
+            or profile["engine_version"] != "planning-engine.s3"
+            or profile["execution_mode"] != "test"
+            or "provider_binding" in profile
+        ):
+            raise ValueError("SQLite I/O lanes require explicit True and ordinary offline S3")
+        profile["sqlite_io_lanes"] = True
+    return profile
+
+
+def _registered_profile(raw):
     """New provider settings require an explicit S3 engine; no old default changes."""
     if "governance_version" in raw:
         from specflow.planning.governance_protocol import governed_profile

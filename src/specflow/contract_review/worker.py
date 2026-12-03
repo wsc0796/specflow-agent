@@ -1,5 +1,6 @@
 """One persistent-queue worker with a synchronous adapter and independent cleanup."""
 
+import copy
 import json
 import threading
 import time
@@ -40,6 +41,8 @@ class ReviewWorker:
         self.pending = None
         self.faulted = False
         self.recovery = None
+        self.lane_jobs = []
+        self.lane_fatal = False
 
     def start(self):
         self.ledger.start()
@@ -51,6 +54,9 @@ class ReviewWorker:
         self.wake_event.set()
         if self.thread:
             self.thread.join()
+        for thread, _ in self.lane_jobs:
+            thread.join()
+        self.lane_jobs.clear()
         if self.pending:
             thread, _, _, _, _ = self.pending
             if thread.ident is not None:
@@ -89,8 +95,32 @@ class ReviewWorker:
                     )
                     self.recovery = None
                 self._maintain_pending()
+                self.lane_jobs = [
+                    (thread, worker) for thread, worker in self.lane_jobs if thread.is_alive()
+                ]
+                if self.lane_fatal:
+                    self.faulted = True
+                    return
                 self.faulted = False
                 if self.pending is None and not self.service.business_read_only:
+                    lanes = getattr(self.service.store, "planning_lanes", None)
+                    with self.service.store.read() as conn:
+                        retrieval_held = lanes is not None and lanes.occupied(conn)
+                        runtime_row = self.ledger.owner(conn)
+                        opted_global_held = (
+                            lanes is not None
+                            and runtime_row["slot_call_id"] is not None
+                            and lanes.compatible_global(conn, runtime_row)
+                        )
+                    if self.lane_jobs or retrieval_held or opted_global_held:
+                        if len(self.lane_jobs) < 2:
+                            context = self.ledger.claim_parallel_planning()
+                            if context:
+                                self._start_lane_job(context)
+                                continue
+                        self.wake_event.wait(0.02)
+                        self.wake_event.clear()
+                        continue
                     if not self.service.planning.read_only:
                         # One bounded DB-only drain per physical idle boundary.
                         # Each materialization rechecks this boot's owner and
@@ -98,7 +128,10 @@ class ReviewWorker:
                         self.service.planning.knowledge.process(ledger=self.ledger)
                     context = self.ledger.claim()
                     if context:
-                        self._run_job(context)
+                        if lanes is not None and lanes.enabled(context):
+                            self._start_lane_job(context)
+                        else:
+                            self._run_job(context)
                         continue
             except ReviewError as error:
                 if context is not None and context.get("work_kind") == "change":
@@ -137,6 +170,51 @@ class ReviewWorker:
             self.wake_event.wait(0.1 if self.faulted else 0.02)
             self.wake_event.clear()
 
+    def _start_lane_job(self, context):
+        # Separate per-job pending/recovery; the owner, DB ledger and stop signal
+        # remain shared. This never starts another owner or another queue worker.
+        worker = copy.copy(self)
+        worker.pending, worker.recovery, worker.thread = None, None, None
+        worker.lane_jobs = []
+        context["_io_stop_event"] = self.stop_event
+
+        def run():
+            try:
+                worker._run_job(context)
+            except Exception:
+                self.lane_fatal = True
+                self.faulted = True
+                self.stop_event.set()
+                try:
+                    self.ledger.fail(
+                        context,
+                        "INTERNAL_ERROR",
+                        time.monotonic() - context.get("started_monotonic", time.monotonic()),
+                    )
+                except Exception:
+                    pass
+            finally:
+                # A timeout/cancel does not detach the physical operation. Keep
+                # this execution context until its wrapper has actually exited.
+                try:
+                    while worker.pending is not None:
+                        thread = worker.pending[0]
+                        thread.join(0.02)
+                        worker._maintain_pending()
+                except Exception:
+                    self.lane_fatal = True
+                    self.faulted = True
+                    self.stop_event.set()
+                self.wake_event.set()
+
+        thread = threading.Thread(target=run, name="planning-sqlite-job")
+        self.lane_jobs.append((thread, worker))
+        try:
+            thread.start()
+        except BaseException:
+            self.lane_jobs.remove((thread, worker))
+            raise
+
     def _maintain_pending(self):
         if self.pending is None:
             return
@@ -173,8 +251,20 @@ class ReviewWorker:
                 evidence="wrapper_thread_exited",
                 remote_outcome=outcome,
             )
-        if context.get("frozen", {}).get("protocol_version") == "planning.s2.v1" and not box.get(
-            "not_entered"
+        capture_allowed = True
+        lanes = getattr(self.service.store, "planning_lanes", None)
+        if lanes is not None and lanes.enabled(context):
+            with self.service.store.read() as conn:
+                job = self.service.store.row(
+                    conn,
+                    "SELECT status FROM contract_review_jobs WHERE id=:id",
+                    id=context["job_id"],
+                )
+                capture_allowed = job is not None and job["status"] == "running"
+        if (
+            capture_allowed
+            and context.get("frozen", {}).get("protocol_version") == "planning.s2.v1"
+            and not box.get("not_entered")
         ):
             if failure:
                 self.ledger.record_failure(context, call_id, failure)
@@ -364,6 +454,10 @@ class ReviewWorker:
         }
         if isinstance(self.adapter, OpenAIReviewAdapter):
             payload = self.adapter.prepare(payload, profile)
+        if context.get("work_kind") == "planning" and profile.get("token_budget"):
+            from specflow.planning.token_budget import require_final_payload
+
+            require_final_payload(payload, profile)
         replay = context.get("replay_session")
         if replay is not None:
             reused = replay.take(context, role, payload, material_entries)
@@ -621,6 +715,24 @@ class ReviewWorker:
         reasons, blocked = [], []
         if self.faulted or self.stop_event.is_set() or self.thread is None:
             reasons.append("runtime_not_ready")
+        lanes = getattr(self.service.store, "planning_lanes", None)
+        if lanes is not None and lanes.occupied(conn):
+            slot = lanes.row(conn)
+            row = self.service.store.row(
+                conn, "SELECT body FROM contract_review_calls WHERE id=:id", id=slot["call_id"]
+            )
+            body = json.loads(row["body"]) if row else {}
+            reasons.append("local_io_unconfirmed")
+            blocked.append(
+                {
+                    "kind": "planning_retrieval_call",
+                    "call_id": slot["call_id"],
+                    "execution_instance_id": slot["execution_instance_id"],
+                    "local_io_state": body.get("local_io_state", "unconfirmed"),
+                    "evidence_refs": body.get("maintenance_evidence", []),
+                    "missing_evidence": "检索物理线程尚未确认退出；旧全局任务不可领取。",
+                }
+            )
         if runtime["slot_call_id"]:
             row = self.service.store.row(
                 conn,

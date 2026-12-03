@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from specflow.contract_review.common import ReviewError, canonical
 from specflow.planning.model_protocol import model_protocol
+from specflow.planning.token_budget import input_capacity, projection_tokens
 
 
 def referenced_ids(value):
@@ -23,6 +24,24 @@ def projection_size(data, role, frozen):
     return len(profile[role + "_prompt"]) + len(
         canonical({**data, "model_protocol": model_protocol(data, role, frozen=frozen)})
     )
+
+
+def projection_fits(data, role, frozen):
+    profile = frozen["execution_profile"]
+    if projection_size(data, role, frozen) > profile["context_characters"]:
+        return False
+    if profile.get("token_budget"):
+        if len(canonical(data).encode("utf-8")) > 4 * profile["context_characters"]:
+            return False
+        return projection_tokens(data, role, frozen) <= input_capacity(profile)
+    return True
+
+
+def projection_pressure(data, role, frozen):
+    profile = frozen["execution_profile"]
+    if profile.get("token_budget"):
+        return projection_tokens(data, role, frozen) / input_capacity(profile)
+    return projection_size(data, role, frozen) / profile["context_characters"]
 
 
 def select_context(data, role, frozen):
@@ -46,7 +65,6 @@ def select_context(data, role, frozen):
         ids = {item["evidence_id"] for item in result.get("evidence", [])}
         required = bool(ids & references) or bool(result.get("candidate"))
         (mandatory if required else optional).append((index, observation))
-    limit = frozen["execution_profile"]["context_characters"]
 
     def assembled(selected):
         chosen = sorted(selected)
@@ -67,7 +85,7 @@ def select_context(data, role, frozen):
         }
 
     selected = list(mandatory)
-    if projection_size(assembled(selected), role, frozen) > limit:
+    if not projection_fits(assembled(selected), role, frozen):
         raise ReviewError(
             "CONTEXT_REQUIRED_SET_TOO_LARGE",
             "当前需求、规则、义务或必要原文超出上下文，未截断。",
@@ -81,6 +99,6 @@ def select_context(data, role, frozen):
         if candidate[1]["call_id"] in covered:
             continue
         proposal = [*selected, candidate]
-        if projection_size(assembled(proposal), role, frozen) <= limit:
+        if projection_fits(assembled(proposal), role, frozen):
             selected = proposal
     return assembled(selected)

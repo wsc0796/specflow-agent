@@ -859,6 +859,8 @@ class ChangeService:
         )
 
     def claim_in_tx(self, conn, owner_boot_id, execution_id=None):
+        from specflow.contract_review.planning_lanes import retrieval_busy
+
         runtime = self.store.row(conn, "SELECT * FROM contract_review_runtime WHERE id=1")
         if runtime["owner_boot_id"] != owner_boot_id:
             raise ReviewError("STALE_EXECUTION", "worker owner 已变化。")
@@ -866,6 +868,7 @@ class ChangeService:
             runtime["slot_call_id"]
             or runtime.get("slot_discovery_call_id")
             or runtime.get("slot_execution_instance_id")
+            or retrieval_busy(self.store, conn)
         ):
             return None
         if self.store.row(

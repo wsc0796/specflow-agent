@@ -6,6 +6,7 @@ from copy import deepcopy
 from sqlalchemy import text
 
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
+from specflow.contract_review.planning_lanes import retrieval_busy
 from specflow.contract_review.provider import safe_provider_diagnostics
 from specflow.planning.questions import s2_state
 
@@ -145,12 +146,8 @@ class InputService:
                     id=call["id"],
                     body=canonical(body),
                 )
-            runtime = ledger.owner(conn)
-            if (
-                elapsed is not None
-                and not runtime["slot_call_id"]
-                and not runtime["slot_discovery_call_id"]
-            ):
+            ledger.owner(conn)
+            if elapsed is not None and ledger.job_quiesced(conn, row["id"]):
                 body = json.loads(row["body"])
                 if "time_reserved" in body:
                     ledger.settle_time(conn, row, elapsed)
@@ -206,7 +203,11 @@ class InputService:
         if self.service.read_only:
             return
         runtime = self.store.row(conn, "SELECT * FROM contract_review_runtime WHERE id=1")
-        if runtime["slot_call_id"] or runtime["slot_discovery_call_id"]:
+        if (
+            runtime["slot_call_id"]
+            or runtime["slot_discovery_call_id"]
+            or retrieval_busy(self.store, conn)
+        ):
             return
         rows = list(
             conn.execute(

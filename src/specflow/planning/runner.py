@@ -8,6 +8,9 @@ from specflow.contract_review.common import ReviewError, canonical
 from specflow.contract_review.provider import ProviderFailure
 from specflow.contract_review.sources import strict_json
 from specflow.planning.acceptance import ValidatedDelta, accept_result_in_tx
+from specflow.planning.cli_delivery import (
+    prepare_context_cli_delivery,
+)
 from specflow.planning.plans import publish_plan_in_tx
 from specflow.planning.protocol import ACTION, ReviewResult
 
@@ -21,12 +24,15 @@ class PlanningRunner:
         self.store = self.service.store
 
     def accept(self, call_id, result, kind, value, sequence):
+        context = self.context
+        if kind == "action" and value.get("action") == "propose_plan":
+            context = self._checked_cli_context(call_id, value, sequence)
         with self.store.transaction() as conn:
             receipt = accept_result_in_tx(
                 conn,
                 self.service,
                 self.ledger,
-                self.context,
+                context,
                 {"call_id": call_id, "result": result},
                 sequence,
                 ValidatedDelta(kind, canonical(value)),
@@ -39,6 +45,67 @@ class PlanningRunner:
             else:
                 self.service.knowledge.process(self.context["review_id"])
         return receipt
+
+    def _checked_cli_context(self, call_id, action, sequence):
+        from specflow.evaluation.plan_execution.delivery import has_cli_claims
+
+        context = self.context
+        if not has_cli_claims(action["plan"]):
+            return context
+        from specflow.planning.workflow import grounded_candidate
+
+        sql = (
+            "SELECT c.body FROM contract_review_calls c JOIN contract_review_jobs j "
+            "ON j.id=c.job_id WHERE c.id=:call AND j.review_id=:review AND j.input_id=:input"
+        )
+        keys = {"call": call_id, "review": context["review_id"], "input": context["input_id"]}
+        accepted = "SELECT call_id FROM planning_acceptances WHERE call_id=:call"
+        with self.store.read() as conn:
+            if self.store.row(conn, accepted, call=call_id):
+                # accept_result_in_tx verifies duplicate content, including after an input revision.
+                return context
+            row = self.store.row(conn, sql, **keys)
+            cp, state = self.service.checkpoint(conn, context["review_id"])
+            if cp["input_id"] != context["input_id"] or cp["sequence"] != sequence:
+                raise ReviewError("CHECKPOINT_CONFLICT", "CLI验收的输入或检查点已改变。")
+            plan, _ = grounded_candidate(
+                conn, self.service, context, state, action["plan"], action["delivery"]
+            )
+        if row is None:
+            raise ReviewError("STALE_EXECUTION", "CLI验收无法关联当前输入的原调用。")
+        if not has_cli_claims(plan):
+            return context
+        saved = json.loads(row["body"]).get("cli_delivery_receipt")
+        if saved is None:
+            # Trusted source reads and the fixture subprocess run outside a write transaction.
+            prepared = prepare_context_cli_delivery(self.service, context, plan, sequence)
+            with self.store.transaction() as conn:
+                if self.store.row(conn, accepted, call=call_id):
+                    return context
+                self.ledger.fence(conn, context)
+                cp, _ = self.service.checkpoint(conn, context["review_id"])
+                if cp["input_id"] != context["input_id"] or cp["sequence"] != sequence:
+                    raise ReviewError("CHECKPOINT_CONFLICT", "CLI验收期间输入或检查点已改变。")
+                current = self.store.row(conn, sql, **keys)
+                if current is None:
+                    raise ReviewError("STALE_EXECUTION", "CLI验收的原调用已失效。")
+                body = json.loads(current["body"])
+                saved = body.get("cli_delivery_receipt")
+                if saved is None:
+                    # Keep failed observations too. A recovered acceptance reads the same receipt.
+                    saved = prepared
+                    body["cli_delivery_receipt"] = saved
+                    self.store.reserve_records(
+                        conn, len(canonical(saved).encode()), context["job_id"]
+                    )
+                    self.store.execute(
+                        conn,
+                        "UPDATE contract_review_calls SET body=:body,version=version+1 "
+                        "WHERE id=:call",
+                        body=canonical(body),
+                        call=call_id,
+                    )
+        return {**context, "cli_delivery_receipt": saved}
 
     def capture(self, call_id, result):
         # Raw responses and cost settlement are independent from business acceptance.

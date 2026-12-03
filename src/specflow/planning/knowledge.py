@@ -215,8 +215,10 @@ class Knowledge:
 
     @staticmethod
     def require_idle_owner(conn, ledger):
+        from specflow.contract_review.planning_lanes import retrieval_busy
+
         runtime = ledger.owner(conn)
-        return not any(
+        return not retrieval_busy(ledger.store, conn) and not any(
             runtime.get(key)
             for key in ("slot_call_id", "slot_discovery_call_id", "slot_execution_instance_id")
         )
@@ -381,6 +383,86 @@ class Knowledge:
                 candidate["applicability_assessment"] = self.service.applicability.assessment(
                     conn, context["frozen"], row
                 )
+
+    def plan_sources_in_tx(self, conn, context, state):
+        """Recheck observed L2 actions against this input and the latest receipts.
+
+        Reuse governance.review_view/fingerprints rather than a second approval
+        model. The returned basis is included in the existing candidate hash;
+        publication compares it again without changing an accepted candidate.
+        """
+        observed = {}
+        for observation in state["observations"]:
+            result = observation["result"]
+            if result.get("tool") == "directory" and result.get("level") == "L2":
+                value = result.get("candidate")
+                if value:
+                    observed[value["id"]] = value
+        if not observed:
+            return [], []
+        uses = {}
+        for row in conn.execute(
+            text(
+                "SELECT event_type,payload FROM contract_review_events "
+                "WHERE review_id=:review AND input_id=:input "
+                "AND event_type IN ('adopted','rejected') ORDER BY event_seq"
+            ),
+            {"review": context["review_id"], "input": context["input_id"]},
+        ).mappings():
+            use = json.loads(row["payload"])
+            uses[use["entry_id"]] = {**use, "outcome": row["event_type"]}
+        current = originals(state)
+        entries, basis = [], []
+        for identifier, visible in observed.items():
+            row = self.store.row(
+                conn,
+                "SELECT * FROM project_knowledge_entries WHERE id=:id AND project_id=:project",
+                id=identifier,
+                project=context["project_id"],
+            )
+            use = uses.get(identifier, {})
+            supported = False
+            binding = {"entry_id": identifier, "input_id": context["input_id"]}
+            if row:
+                value = json.loads(row["body"])
+                review = self.service.governance.review_view(conn, row)
+                assessment = self.service.applicability.assessment(
+                    conn,
+                    context["frozen"],
+                    {**dict(row), "context_review_id": context["review_id"]},
+                )
+                refs = [current.get(ref) for ref in use.get("current_evidence_refs", [])]
+
+                def source_key(ref):
+                    return (
+                        ref["path"],
+                        ref.get("blob_oid", ref.get("source_version")),
+                        ref["excerpt_hash"],
+                    )
+
+                supported = (
+                    use.get("outcome") == "adopted"
+                    and row["revision"] == visible["revision"]
+                    and value["text"] == visible["text"]
+                    and value["source_refs"] == visible["source_refs"]
+                    and review["reusable"]
+                    and assessment["status"] == "match"
+                    and bool(refs)
+                    and all(ref is not None for ref in refs)
+                    and {source_key(ref) for ref in value["source_refs"]}
+                    <= {source_key(ref) for ref in refs if ref is not None}
+                )
+                binding.update(
+                    entry_revision=row["revision"],
+                    candidate_hash=review["candidate_hash"],
+                    source_fingerprint=review["source_fingerprint"],
+                    review_receipt=review["review_receipt"],
+                    assessment=assessment,
+                    current_evidence_refs=use.get("current_evidence_refs", []),
+                )
+            entries.append({"text": visible["text"], "supported": bool(supported)})
+            basis.append({**binding, "supported": bool(supported)})
+        return entries, basis
 
     def use_in_tx(self, conn, context, state, uses):
         available = {

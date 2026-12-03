@@ -6,6 +6,14 @@ import time
 from specflow.business_sql import sql_for
 from specflow.contract_review.common import ReviewError, canonical, digest, identity, now
 from specflow.contract_review.sources import strict_json
+from specflow.planning.action_sources import reconcile_plan
+from specflow.planning.cli_delivery import (
+    acceptance_statement_hash,
+    cli_acceptance_requirements,
+    cli_publication_correction,
+    unresolved_cli_acceptance,
+)
+from specflow.planning.knowledge import originals
 from specflow.planning.protocol import GeneralPlan, ReviewResult, action_adapter
 from specflow.planning.questions import (
     applicable_answers,
@@ -65,6 +73,9 @@ CORRECTABLE_ACCEPTANCE_CODES = frozenset(
         "PLAN_REVIEW_INVALID",
         "PLAN_EVIDENCE_INVALID",
         "PLAN_NOT_READY",
+        "PLAN_ACTION_SOURCE_UNCLEAR",
+        "CLI_DELIVERY_FAILED",
+        "CLI_DELIVERY_UNKNOWN",
         "CANCELLED_ITEM_REVIVED",
         "INHERITANCE_INCOMPLETE",
         "INHERITANCE_INVALID",
@@ -257,14 +268,253 @@ def validate_general_plan(value, state, context, delivery):
     return plan
 
 
+def grounded_candidate(conn, service, context, state, raw_plan, delivery):
+    """Read-only current-source normalization shared by preflight and acceptance."""
+    plan = GeneralPlan.model_validate(raw_plan).model_dump()
+    source_basis = None
+    if context["frozen"]["execution_profile"].get("governance_version"):
+        entries, source_basis = service.knowledge.plan_sources_in_tx(conn, context, state)
+        plan = reconcile_plan(
+            plan,
+            entries,
+            [context["frozen"]["request"], *[item["text"] for item in applicable_answers(state)]],
+            [item["excerpt"] for item in originals(state).values()],
+        )
+    return validate_general_plan(plan, state, context, delivery), source_basis
+
+
+def _cli_clarification_drafts(conn, service, context):
+    drafts = service.store.rows(
+        conn,
+        "SELECT body FROM planning_candidates WHERE review_id=:review AND input_id=:input "
+        "ORDER BY basis_sequence DESC",
+        review=context["review_id"],
+        input=context["input_id"],
+    )
+    for draft in drafts:
+        body = json.loads(draft["body"])
+        if unresolved_cli_acceptance(body.get("cli_delivery_receipt"), body["plan"]):
+            yield body
+
+
+def validate_cli_clarification_complete(conn, service, context, plan, receipt, *, proposing=False):
+    """An unchecked business requirement stays in force for the entire input."""
+    pending = {}
+    for draft in _cli_clarification_drafts(conn, service, context):
+        locations = unresolved_cli_acceptance(draft["cli_delivery_receipt"], draft["plan"])
+        pending.update(cli_acceptance_requirements(draft["plan"], locations))
+    if not pending:
+        return
+    report = receipt["report"] if receipt else {}
+    supported = {
+        check["location"] for check in report.get("checks", []) if check["outcome"] == "PASS"
+    }
+    if proposing:
+        supported.update(unresolved_cli_acceptance(receipt, plan))
+    remaining = pending.keys() - cli_acceptance_requirements(plan, supported).keys()
+    if remaining:
+        raise ReviewError(
+            "CLI_DELIVERY_UNKNOWN",
+            "同一输入的待核验收缺少同一要求的独立证明。",
+            locations=sorted({pending[key] for key in remaining}),
+            guidance="保留原验收要求并补充独立证据，或用 ask_questions 取得用户回答生成新输入。",
+        )
+
+
+def _verified_clarification_work(draft, state, new_proof=None):
+    receipt, plan = draft["cli_delivery_receipt"], draft["plan"]
+    report = receipt["report"]
+    outcomes = {check["location"]: check["outcome"] for check in report["checks"]}
+    unavailable = set(report["unverified_locations"])
+    unavailable.update(location for location, outcome in outcomes.items() if outcome != "PASS")
+    sources = set(originals(state))
+    unknown = set(unresolved_cli_acceptance(receipt, plan))
+    proved_later = set()
+    if new_proof:
+        for index, item in enumerate(plan["work_items"]):
+            statements = new_proof.get(_clarification_work_signature(item), set())
+            for check, row in enumerate(item["acceptance"]):
+                location = f"work_items[{index}].acceptance[{check}]"
+                if (
+                    location in unknown
+                    and outcomes.get(location, "UNKNOWN") == "UNKNOWN"
+                    and acceptance_statement_hash(row) in statements
+                ):
+                    proved_later.add(location)
+        unavailable.difference_update(proved_later)
+    unassigned = {
+        row["method"]
+        for index, row in enumerate(plan["acceptance"])
+        if f"acceptance[{index}]" in unknown
+    } - {
+        row["method"]
+        for index, item in enumerate(plan["work_items"])
+        for check, row in enumerate(item["acceptance"])
+        if f"work_items[{index}].acceptance[{check}]" in unknown
+    }
+    eligible = {}
+    for index, item in enumerate(plan["work_items"]):
+        path = f"work_items[{index}]"
+        prefix = f"{path}.acceptance["
+        verified_text = {
+            row["criterion"]
+            for check, row in enumerate(item["acceptance"])
+            if (location := f"{prefix}{check}]") in proved_later or outcomes.get(location) == "PASS"
+        }
+        if (
+            item["readiness"] == "ready"
+            and sources.intersection(item["evidence_refs"])
+            and not any(location.startswith(prefix) for location in unavailable)
+            and (not unassigned or verified_text)
+            and all(
+                f"plan.{path}.{field}" not in unavailable or item[field] in verified_text
+                for field in ("title", "purpose")
+            )
+        ):
+            eligible[item["id"]] = item
+    return _dependency_closed_work(eligible)
+
+
+def _dependency_closed_work(items):
+    # An unverified ancestor keeps its downstream work out of the partial.
+    ready = {}
+    while True:
+        newly_ready = {
+            key: item
+            for key, item in items.items()
+            if key not in ready and set(item["depends_on"]) <= ready.keys()
+        }
+        if not newly_ready:
+            return ready
+        ready.update(newly_ready)
+
+
+def _cli_partial_scope(conn, service, context, state):
+    drafts = _cli_clarification_drafts(conn, service, context)
+    latest = next(drafts, None)
+    if latest is None:
+        return None, {}
+    independent = _verified_clarification_work(latest, state)
+    passed = {
+        check["location"]
+        for check in latest["cli_delivery_receipt"]["report"]["checks"]
+        if check["outcome"] == "PASS"
+    }
+    # Only the latest independently verified version of the same work can clear older missing proof.
+    new_proof = {
+        _clarification_work_signature(item): {
+            acceptance_statement_hash(row)
+            for check, row in enumerate(item["acceptance"])
+            if f"work_items[{index}].acceptance[{check}]" in passed
+        }
+        for index, item in enumerate(latest["plan"]["work_items"])
+        if item["id"] in independent
+    }
+    for draft in drafts:
+        earlier = _verified_clarification_work(draft, state, new_proof)
+        independent = _merge_clarification_dependencies(
+            independent, earlier, draft["plan"]["work_items"], latest["plan"]["work_items"]
+        )
+    return latest, _dependency_closed_work(independent)
+
+
+def _clarification_work_signature(item):
+    return (
+        item["title"],
+        item["purpose"],
+        tuple(sorted(set(item["locations"]))),
+        tuple(sorted({acceptance_statement_hash(row) for row in item["acceptance"]})),
+    )
+
+
+def _merge_clarification_dependencies(independent, earlier_ready, earlier_items, current_items):
+    earlier_signatures = {item["id"]: _clarification_work_signature(item) for item in earlier_items}
+    current_signatures = {item["id"]: _clarification_work_signature(item) for item in current_items}
+    aliases = {
+        old_id: [key for key, signature in current_signatures.items() if signature == old_signature]
+        for old_id, old_signature in earlier_signatures.items()
+    }
+    retained = {}
+    for key, item in independent.items():
+        prior_ids = [old_id for old_id, names in aliases.items() if old_id == key or key in names]
+        if any(old_id not in earlier_ready for old_id in prior_ids):
+            continue
+        dependencies = dict.fromkeys(item["depends_on"])
+        for old_id in prior_ids:
+            for dependency in earlier_ready[old_id]["depends_on"]:
+                # Prefer the same ID, then a unique body match. An ambiguous match stays blocked.
+                if dependency in current_signatures:
+                    dependencies[dependency] = None
+                elif len(aliases[dependency]) == 1:
+                    dependencies[aliases[dependency][0]] = None
+                else:
+                    dependencies[dependency] = None
+        retained[key] = {**item, "depends_on": list(dependencies)}
+    return retained
+
+
+def validate_cli_clarification_partial(conn, service, context, state, plan, receipt):
+    """Keep active work separate when this input has a draft with unverified CLI acceptance."""
+    draft, independent = _cli_partial_scope(conn, service, context, state)
+    if draft is None:
+        return
+    if not unresolved(state, blocking_only=True):
+        raise ReviewError(
+            "CLI_DELIVERY_UNKNOWN",
+            "发布关键 CLI 验收的 partial 前需要登记待答澄清问题。",
+            guidance="用 ask_questions 登记尚缺的业务决定。",
+        )
+    items = plan["work_items"]
+    titles = {item["title"] for item in items}
+    unverified = receipt["report"]["unverified_locations"] if receipt else []
+    blocked_ids = {item["id"] for item in items if item["readiness"] != "ready"}
+    if any(
+        item["readiness"] == "ready" and blocked_ids.intersection(item["depends_on"])
+        for item in items
+    ):
+        raise ReviewError("PLAN_READINESS_INVALID", "就绪任务依赖尚未就绪的任务。", 422)
+    if (
+        not items
+        or blocked_ids
+        or any(item != independent.get(item["id"]) for item in items)
+        or not set(plan["steps"]) <= titles
+        or ("plan.recommendation" in unverified and plan["recommendation"] not in titles)
+    ):
+        raise ReviewError(
+            "CLI_DELIVERY_UNKNOWN",
+            "partial 需要有源码依据的独立就绪任务，操作步骤只能对应这些任务。",
+            guidance="将待澄清、依赖待澄清的任务移入 remaining_scope，保留问题 blocker。",
+        )
+
+
+def current_candidate_can_revise(conn, service, context, state):
+    row = service.store.row(
+        conn,
+        "SELECT r.body AS verdict,c.body,c.basis_sequence FROM planning_reviews r "
+        "JOIN planning_candidates c ON c.id=r.candidate_id "
+        "WHERE r.id=:review AND c.id=:candidate",
+        review=state["review_id"],
+        candidate=state["candidate_id"],
+    )
+    if row is None:
+        return False
+    outcome = json.loads(row["verdict"])["outcome"]
+    if outcome != "accept":
+        return outcome == "revise"
+    body = json.loads(row["body"])
+    return (
+        cli_publication_correction(
+            body.get("cli_delivery_receipt"), context, body["plan"], row["basis_sequence"]
+        )
+        is not None
+    )
+
+
 def apply_action_in_tx(conn, service, ledger, context, state, action, sequence):
     before = digest(state)
     kind = action["action"]
     if kind in ("ask_questions", "record_progress") and state["candidate_id"]:
-        review = service.store.row(
-            conn, "SELECT body FROM planning_reviews WHERE id=:id", id=state["review_id"]
-        )
-        if review is None or json.loads(review["body"])["outcome"] != "revise":
+        if not current_candidate_can_revise(conn, service, context, state):
             raise ReviewError("ACTION_NOT_ALLOWED", "候选复核期间不能改变业务依据。")
         state["candidate_id"], state["review_id"] = None, None
     if kind == "read_tool":
@@ -370,23 +620,36 @@ def apply_action_in_tx(conn, service, ledger, context, state, action, sequence):
                 conn, context, state, action.get("conflict_proposals", [])
             )
     else:
-        plan = validate_general_plan(action["plan"], state, context, action["delivery"])
+        plan, source_basis = grounded_candidate(
+            conn, service, context, state, action["plan"], action["delivery"]
+        )
+        cli_receipt = context.get("cli_delivery_receipt")
+        cli_blocker = cli_publication_correction(cli_receipt, context, plan, sequence)
         if action["delivery"] == "complete":
+            validate_cli_clarification_complete(
+                conn, service, context, plan, cli_receipt, proposing=True
+            )
             if state["candidate_count"] >= 2:
                 raise ReviewError("PLAN_REVIEW_EXHAUSTED", "最多一次完整候选修订。")
-            if state["candidate_id"]:
-                review = service.store.row(
-                    conn, "SELECT body FROM planning_reviews WHERE id=:id", id=state["review_id"]
-                )
-                if review is None or json.loads(review["body"])["outcome"] != "revise":
-                    raise ReviewError("ACTION_NOT_ALLOWED", "未得到返工意见不能替换完整候选。")
+            if state["candidate_id"] and not current_candidate_can_revise(
+                conn, service, context, state
+            ):
+                raise ReviewError("ACTION_NOT_ALLOWED", "未得到返工依据不能替换完整候选。")
             state["revisions"] = int(state["candidate_count"] > 0)
             state["candidate_count"] += 1
+        else:
+            validate_cli_clarification_partial(conn, service, context, state, plan, cli_receipt)
+            if cli_blocker:
+                raise cli_blocker
         candidate_id = identity("pcandidate")
         body = {"delivery": action["delivery"], "plan": plan}
-        # Responsibility begins when a candidate is accepted, not only after
-        # publication. Later partial omission is not an implicit cancellation.
-        for item in plan["work_items"]:
+        if source_basis:
+            body["source_basis"] = source_basis
+        if cli_receipt is not None:
+            body["cli_delivery_receipt"] = cli_receipt
+        # A draft with a known host blocker goes to Reviewer without adding unverified work
+        # to the inherited responsibilities. Accepted work still persists across inputs.
+        for item in plan["work_items"] if cli_blocker is None else []:
             state["delivery_items"][item["id"]] = item
             item_id = "work_item:" + item["id"]
             state["inheritance"].setdefault(
@@ -591,10 +854,9 @@ class S2Runner(PlanningRunner):
                 ),
                 id=self.context["job_id"],
             )
-            runtime = self.ledger.owner(conn)
-            if (
-                job["status"] in ("completed", "interrupted", "failed")
-                and not runtime["slot_call_id"]
+            self.ledger.owner(conn)
+            if job["status"] in ("completed", "interrupted", "failed") and self.ledger.job_quiesced(
+                conn, job["id"]
             ):
                 body = json.loads(job["body"])
                 if "time_reserved" in body:
@@ -649,10 +911,25 @@ class S2Runner(PlanningRunner):
                 if state["pending_tool"]:
                     self.tool(state["pending_tool"], sequence)
                     continue
+                cli_blocker = None
                 if candidate:
                     body = json.loads(candidate["body"])
                     verdict = json.loads(review["body"]) if review else None
-                    if body["delivery"] == "partial" or verdict and verdict["outcome"] == "accept":
+                    accepted = verdict and verdict["outcome"] == "accept"
+                    if accepted:
+                        cli_blocker = cli_publication_correction(
+                            body.get("cli_delivery_receipt"),
+                            context,
+                            body["plan"],
+                            candidate["basis_sequence"],
+                        )
+                        if (
+                            cli_blocker
+                            and cli_blocker.code == "CLI_DELIVERY_FAILED"
+                            and state["revisions"] >= 1
+                        ):
+                            raise cli_blocker
+                    if body["delivery"] == "partial" or accepted and cli_blocker is None:
                         with self.store.transaction() as conn:
                             result = publish_plan_in_tx(
                                 conn,
@@ -668,7 +945,11 @@ class S2Runner(PlanningRunner):
                         if result["job_finished"]:
                             return
                         continue
-                    if verdict and (verdict["outcome"] == "reject" or state["revisions"] >= 1):
+                    if verdict and (
+                        verdict["outcome"] == "reject"
+                        or verdict["outcome"] == "revise"
+                        and state["revisions"] >= 1
+                    ):
                         raise ReviewError(
                             "PLAN_REVIEW_FAILED", "review_unresolved：有界复核未通过。"
                         )
@@ -680,8 +961,20 @@ class S2Runner(PlanningRunner):
                         item["outcome"] == "pending" for item in state["inheritance"].values()
                     )
                 ):
-                    self.finish("waiting_user", "only_unanswered_policy_dependencies")
-                    return
+                    with self.store.read() as conn:
+                        draft, independent = _cli_partial_scope(conn, self.service, context, state)
+                    if state.get("last_plan_id") or not independent:
+                        self.finish("waiting_user", "only_unanswered_policy_dependencies")
+                        return
+                    if feedback is None:
+                        feedback = {
+                            "code": "CLI_DELIVERY_UNKNOWN",
+                            "locations": unresolved_cli_acceptance(
+                                draft["cli_delivery_receipt"], draft["plan"]
+                            ),
+                            "independent_work_items": list(independent.values()),
+                            "guidance": "澄清问题已登记。仅将列出的独立任务原样交为 partial。",
+                        }
                 data = {
                     "input_id": context["input_id"],
                     "request": context["frozen"]["request"],
@@ -751,6 +1044,12 @@ class S2Runner(PlanningRunner):
                     )
                     if review:
                         data["revision_feedback"] = json.loads(review["body"])["issues"]
+                        if cli_blocker is not None and data["protocol_feedback"] is None:
+                            data["protocol_feedback"] = {
+                                "code": cli_blocker.code,
+                                "reason": cli_blocker.message,
+                                **cli_blocker.details,
+                            }
                     else:
                         role, kind = "review", "review"
                 if role == "analysis" and self.service.summaries.maybe_run(
@@ -800,6 +1099,12 @@ class S2Runner(PlanningRunner):
                         if code == "PLAN_NOT_READY"
                         else {"code": code, "reason": error.message, **error.details}
                         if tool_correction
+                        or code
+                        in {
+                            "CLI_DELIVERY_FAILED",
+                            "CLI_DELIVERY_UNKNOWN",
+                            "PLAN_ACTION_SOURCE_UNCLEAR",
+                        }
                         else code
                     )
                     schema_details = (

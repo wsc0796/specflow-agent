@@ -3,7 +3,7 @@
 from copy import deepcopy
 
 from specflow.contract_review.common import ReviewError, digest
-from specflow.planning.selection import projection_size, referenced_ids
+from specflow.planning.selection import projection_fits, referenced_ids
 
 VERSION = "planning-extraction-context.v2"
 TOO_LARGE = "CONTEXT_REQUIRED_SET_TOO_LARGE"
@@ -217,17 +217,16 @@ def freeze_extraction_context(data, frozen):
             },
         }
 
-    limit = frozen["execution_profile"]["context_characters"]
     selected = set(mandatory)
     if missing_ids or missing_conditions:
         code = "CONTEXT_REQUIRED_SOURCE_MISSING"
         return assembled(selected, blocked_reason=code), code
-    if projection_size(assembled(selected), "extraction", frozen) > limit:
+    if not projection_fits(assembled(selected), "extraction", frozen):
         return assembled(selected, blocked_reason=TOO_LARGE), TOO_LARGE
     for index in reversed(range(len(observations))):
         if index in selected:
             continue
         proposed = selected | {index}
-        if projection_size(assembled(proposed), "extraction", frozen) <= limit:
+        if projection_fits(assembled(proposed), "extraction", frozen):
             selected = proposed
     return assembled(selected), None

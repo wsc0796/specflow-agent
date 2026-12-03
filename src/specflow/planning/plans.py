@@ -206,8 +206,13 @@ def markdown(envelope):
 def publish_general_in_tx(
     conn, service, ledger, context, publication_id, candidate_ref, review_ref, sequence, elapsed
 ):
+    from specflow.planning.cli_delivery import require_context_cli_publication
     from specflow.planning.questions import ready_todos, unresolved
-    from specflow.planning.workflow import validate_general_plan
+    from specflow.planning.workflow import (
+        validate_cli_clarification_complete,
+        validate_cli_clarification_partial,
+        validate_general_plan,
+    )
 
     store = service.store
     service.inputs.require_s2(conn, context["review_id"])
@@ -243,6 +248,34 @@ def publish_general_in_tx(
     if digest(body) != candidate["content_hash"]:
         raise ReviewError("PLAN_PUBLICATION_INVALID", "候选正文摘要不符。")
     plan = validate_general_plan(body["plan"], state, context, body["delivery"])
+    cli_receipt = body.get("cli_delivery_receipt")
+    cli_outcome = require_context_cli_publication(
+        cli_receipt, context, plan, candidate["basis_sequence"]
+    )
+    if body["delivery"] == "partial":
+        validate_cli_clarification_partial(conn, service, context, state, plan, cli_receipt)
+    else:
+        validate_cli_clarification_complete(conn, service, context, plan, cli_receipt)
+    if context["frozen"]["execution_profile"].get("governance_version"):
+        from specflow.planning.action_sources import reconcile_plan
+        from specflow.planning.knowledge import originals
+        from specflow.planning.questions import applicable_answers
+
+        entries, source_basis = service.knowledge.plan_sources_in_tx(conn, context, state)
+        if (
+            (source_basis or body.get("source_basis")) and source_basis != body.get("source_basis")
+        ) or reconcile_plan(
+            plan,
+            entries,
+            [
+                context["frozen"]["request"],
+                *[item["text"] for item in applicable_answers(state)],
+            ],
+            [item["excerpt"] for item in originals(state).values()],
+        ) != plan:
+            raise ReviewError(
+                "PLAN_ACTION_SOURCE_UNCLEAR", "候选接受后经验审批或当前依据已变化。", 422
+            )
     complete = body["delivery"] == "complete"
     if complete:
         review = store.row(conn, "SELECT * FROM planning_reviews WHERE id=:id", id=review_ref)
@@ -300,6 +333,13 @@ def publish_general_in_tx(
             for item in observation["result"].get("evidence", [])
         ],
     }
+    if cli_receipt is not None:
+        envelope["cli_delivery"] = {
+            "outcome": cli_outcome,
+            "scope": cli_receipt["report"]["scope"],
+            "unverified_locations": cli_receipt["report"]["unverified_locations"],
+            "receipt_hash": cli_receipt["receipt_hash"],
+        }
     store.reserve_records(conn, len(canonical(envelope).encode()), context["job_id"])
     store.execute(
         conn,
@@ -390,6 +430,16 @@ def general_markdown(envelope):
         plan["goal"],
         "",
     ]
+    if envelope.get("cli_delivery"):
+        report = envelope["cli_delivery"]
+        lines += [
+            "## CLI 局部核验",
+            "",
+            "结果：" + report["outcome"],
+            "范围：" + report["scope"],
+            "未验证位置：" + ", ".join(report["unverified_locations"]),
+            "",
+        ]
     for heading, key in (
         ("约束", "constraints"),
         ("现有行为", "existing_behavior"),

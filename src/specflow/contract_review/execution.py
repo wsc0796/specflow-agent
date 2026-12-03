@@ -23,6 +23,16 @@ class ExecutionLedger:
         self.process = current_process_identity()
 
     def start(self):
+        from specflow.contract_review.planning_lanes import SQLitePlanningLanes
+
+        planning = getattr(self.service, "planning", None)
+        self.store.planning_lanes = SQLitePlanningLanes.configure(
+            self.store,
+            enable=any(
+                profile.get("sqlite_io_lanes") is True
+                for profile in getattr(planning, "profiles", {}).values()
+            ),
+        )
         with self.store.transaction() as conn:
             self.store.execute(
                 conn,
@@ -95,10 +105,52 @@ class ExecutionLedger:
             body=canonical(account),
         )
 
-    def claim(self, *, _conn=None, _job_id=None):
+    def has_physical_io(self, conn):
+        from specflow.contract_review.planning_lanes import retrieval_busy
+
+        runtime = self.owner(conn)
+        return retrieval_busy(self.store, conn) or any(
+            runtime.get(key)
+            for key in ("slot_call_id", "slot_discovery_call_id", "slot_execution_instance_id")
+        )
+
+    def require_io_slot(self, conn, context, kind, payload):
+        runtime = self.owner(conn)
+        lanes = getattr(self.store, "planning_lanes", None)
+        if lanes is not None:
+            lane = lanes.lane(context, kind, payload)
+            if not lanes.available(conn, runtime, lane):
+                raise ReviewError(
+                    "PLANNING_IO_LANE_BUSY" if lane else "CALL_RESULT_UNKNOWN",
+                    "相应物理执行槽尚未收尾。",
+                )
+            return lane
+        if runtime["slot_call_id"] is not None or runtime["slot_discovery_call_id"] is not None:
+            raise ReviewError("CALL_RESULT_UNKNOWN", "本地执行尚未收尾。")
+        return None
+
+    def job_quiesced(self, conn, job_id):
+        lanes = getattr(self.store, "planning_lanes", None)
+        if lanes is not None:
+            row = self.store.row(
+                conn,
+                "SELECT i.body FROM contract_review_jobs j JOIN contract_review_inputs i "
+                "ON i.id=j.input_id WHERE j.id=:id",
+                id=job_id,
+            )
+            if row is not None and lanes.enabled({"frozen": json.loads(row["body"])}):
+                return all(
+                    json.loads(call["body"])["local_io_state"] == "quiesced"
+                    for call in self.store.rows(
+                        conn, "SELECT body FROM contract_review_calls WHERE job_id=:id", id=job_id
+                    )
+                )
+        return not self.has_physical_io(conn)
+
+    def claim(self, *, _conn=None, _job_id=None, _parallel=False):
         with self.store.transaction() if _conn is None else nullcontext(_conn) as conn:
-            runtime = self.owner(conn)
-            if runtime["slot_call_id"] is not None or runtime["slot_discovery_call_id"] is not None:
+            self.owner(conn)
+            if not _parallel and self.has_physical_io(conn):
                 return None
             row = self.store.row(
                 conn,
@@ -115,6 +167,10 @@ class ExecutionLedger:
                 )["body"]
             )
             profile = frozen["execution_profile"]
+            if _parallel:
+                lanes = getattr(self.store, "planning_lanes", None)
+                if lanes is None or not lanes.enabled({"frozen": frozen}):
+                    return None
             planning = frozen.get("work_kind") == "planning"
             registry = self.service.planning.profiles if planning else self.service.profiles
             if registry.get(profile["profile_id"]) != profile:
@@ -376,12 +432,21 @@ class ExecutionLedger:
         with self.store.transaction() as conn:
             self.fence(conn, context)
             runtime = self.owner(conn)
-            if runtime["slot_discovery_call_id"] or runtime["slot_call_id"] != call_id:
-                raise ReviewError("STALE_EXECUTION", "共享物理调用租约已变化。")
             call = self.store.row(
                 conn, "SELECT * FROM contract_review_calls WHERE id=:id", id=call_id
             )
             body = json.loads(call["body"])
+            lanes = getattr(self.store, "planning_lanes", None)
+            if body.get("io_lane") == "retrieval":
+                valid_slot = lanes is not None and lanes.held(
+                    conn, call_id, body["execution_instance_id"]
+                )
+            else:
+                valid_slot = (
+                    not runtime["slot_discovery_call_id"] and runtime["slot_call_id"] == call_id
+                )
+            if not valid_slot:
+                raise ReviewError("STALE_EXECUTION", "共享物理调用租约已变化。")
             body["local_io_state"] = "running"
             self.store.execute(
                 conn,
@@ -469,6 +534,9 @@ class ExecutionLedger:
                 call=call_id,
                 instance=instance_id,
             )
+            lanes = getattr(self.store, "planning_lanes", None)
+            if lanes is not None and body.get("io_lane") == "retrieval":
+                lanes.release(conn, call_id, instance_id)
             self.store.execute(
                 conn,
                 "UPDATE contract_review_jobs SET body=:body WHERE id=:id",
@@ -586,6 +654,13 @@ class ExecutionLedger:
                 changed = True
             if not changed:
                 return False
+            lanes = getattr(self.store, "planning_lanes", None)
+            if (
+                lanes is not None
+                and body.get("io_lane") == "retrieval"
+                and body["local_io_state"] == "quiesced"
+            ):
+                lanes.release(conn, call_id, instance_id)
             if (
                 runtime["slot_call_id"] == call_id
                 and runtime["slot_discovery_call_id"] is None
@@ -678,7 +753,17 @@ class ExecutionLedger:
             row = self.store.row(
                 conn, "SELECT * FROM contract_review_calls WHERE id=:id", id=runtime["slot_call_id"]
             )
-        if row:
+            rows = [row] if row else []
+            lanes = getattr(self.store, "planning_lanes", None)
+            if lanes is not None:
+                retrieval = self.store.row(
+                    conn,
+                    "SELECT * FROM contract_review_calls WHERE id=:id",
+                    id=lanes.row(conn)["call_id"],
+                )
+                if retrieval:
+                    rows.append(retrieval)
+        for row in rows:
             body = json.loads(row["body"])
             exited = (
                 same_host_process_exited(body["process"])
@@ -810,12 +895,7 @@ class ExecutionLedger:
                     id=call["id"],
                     body=canonical(body),
                 )
-            runtime = self.owner(conn)
-            if (
-                elapsed is not None
-                and not runtime["slot_call_id"]
-                and not runtime["slot_discovery_call_id"]
-            ):
+            if elapsed is not None and self.job_quiesced(conn, row["id"]):
                 self.settle_time(conn, row, elapsed)
 
     def settle_time(self, conn, row, elapsed):

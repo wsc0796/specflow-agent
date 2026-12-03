@@ -1,6 +1,7 @@
 """Dynamic actions and one-level child records on the existing fenced ledger."""
 
 import json
+import time
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
@@ -47,6 +48,38 @@ class DynamicLedger(ExecutionLedger):
     def reserve_call(
         self, context, role, payload, material_entries, *, kind="model", retry_of=None
     ):
+        lanes = getattr(self.store, "planning_lanes", None)
+        if lanes is None or not lanes.enabled(context):
+            return self._reserve_call_now(
+                context, role, payload, material_entries, kind=kind, retry_of=retry_of
+            )
+        profile = context["frozen"]["execution_profile"]
+        wait_started = time.monotonic()
+        wait_limit = profile["model_timeout_seconds" if kind == "model" else "tool_timeout_seconds"]
+        deadline = wait_started + wait_limit
+        while True:
+            if context.get("_io_stop_event") is not None and context["_io_stop_event"].is_set():
+                raise ReviewError("INTERRUPTED", "宿主正在关闭。")
+            try:
+                return self._reserve_call_now(
+                    context, role, payload, material_entries, kind=kind, retry_of=retry_of
+                )
+            except ReviewError as error:
+                if error.code != "PLANNING_IO_LANE_BUSY":
+                    raise
+                if time.monotonic() >= deadline:
+                    raise ReviewError(
+                        "PLANNING_IO_LANE_WAIT_EXCEEDED",
+                        "相应物理槽的有界等待已到，未预占调用预算。",
+                        lane=lanes.lane(context, kind, payload),
+                        wait_limit_seconds=wait_limit,
+                        waited_seconds=time.monotonic() - wait_started,
+                    ) from error
+                time.sleep(0.01)
+
+    def _reserve_call_now(
+        self, context, role, payload, material_entries, *, kind="model", retry_of=None
+    ):
         if context["frozen"]["execution_profile"]["engine_version"] == "contract-review-engine.v1":
             return super().reserve_call(context, role, payload, material_entries)
         profile = context["frozen"]["execution_profile"]
@@ -63,9 +96,18 @@ class DynamicLedger(ExecutionLedger):
                 raise ReviewError("BUDGET_EXHAUSTED", "实际请求超过冻结上下文上限。")
         with self.store.transaction() as conn:
             row = self.fence(conn, context)
-            runtime = self.owner(conn)
-            if runtime["slot_call_id"] is not None or runtime["slot_discovery_call_id"] is not None:
-                raise ReviewError("CALL_RESULT_UNKNOWN", "本地执行尚未收尾。")
+            lane = self.require_io_slot(conn, context, kind, payload)
+            if lane:
+                # One logical job remains sequential even when different jobs use both lanes.
+                if any(
+                    json.loads(call["body"])["local_io_state"] != "quiesced"
+                    for call in self.store.rows(
+                        conn,
+                        "SELECT body FROM contract_review_calls WHERE job_id=:job",
+                        job=context["job_id"],
+                    )
+                ):
+                    raise ReviewError("CALL_RESULT_UNKNOWN", "同一作业原物理调用尚未收尾。")
             job = json.loads(row["body"])
             account = self.account(conn, context["review_id"])
             child = None
@@ -183,6 +225,8 @@ class DynamicLedger(ExecutionLedger):
                 "child_task_id": context.get("child_id"),
                 "parent_call_id": context.get("parent_call_id"),
             }
+            if lane:
+                body.update(io_lane=lane, io_policy="sqlite-planning-lanes.v1")
             self.store.reserve_records(conn, len(canonical(body).encode()), context["job_id"])
             self.store.execute(
                 conn,
@@ -232,16 +276,16 @@ class DynamicLedger(ExecutionLedger):
                     {"model_calls": int(kind == "model"), "usage_reserved": body["usage_reserved"]}
                 ),
             )
-            self.store.execute(
-                conn,
-                (
-                    "UPDATE contract_review_runtime SET "
-                    "slot_call_id=:call,"
-                    "slot_execution_instance_id=:instance WHERE id=1"
-                ),
-                call=call_id,
-                instance=instance_id,
-            )
+            if lane == "retrieval":
+                self.store.planning_lanes.reserve(conn, call_id, instance_id, self.boot_id)
+            else:
+                self.store.execute(
+                    conn,
+                    "UPDATE contract_review_runtime SET slot_call_id=:call,"
+                    "slot_execution_instance_id=:instance WHERE id=1",
+                    call=call_id,
+                    instance=instance_id,
+                )
             projected = self.store.event(
                 conn,
                 context["review_id"],

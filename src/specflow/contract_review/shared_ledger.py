@@ -1,5 +1,7 @@
 """One worker owner and queue, with explicit business-ledger routing."""
 
+import json
+
 from specflow.business_sql import sql_for
 from specflow.contract_review.common import ReviewError
 from specflow.contract_review.dynamic_ledger import DynamicLedger
@@ -100,6 +102,10 @@ class SharedLedger(DynamicLedger):
 
     def _claim_selected(self, selected):
         with self.store.transaction() as conn:
+            from specflow.contract_review.planning_lanes import retrieval_busy
+
+            if retrieval_busy(self.store, conn):
+                return None
             changes = getattr(self.service, "changes", None)
             if changes is not None:
                 runtime = self.owner(conn)
@@ -163,6 +169,65 @@ class SharedLedger(DynamicLedger):
                 if row["kind"] == "impact"
                 else super().claim(_conn=conn, _job_id=row["id"])
             )
+
+    def claim_parallel_planning(self):
+        """SQLite opt-in queue only; saturated next-lane jobs remain durable queued.
+
+        A model-first queued job cannot consume the last execution context while
+        the model lane is busy and starve a checkpoint-ready retrieval job.
+        An older global job is a drain barrier: later opt-in work cannot keep
+        refilling the pool indefinitely ahead of legacy, impact or change work.
+        """
+        lanes = getattr(self.store, "planning_lanes", None)
+        if lanes is None or self.service.planning.read_only:
+            return None
+        with self.store.transaction() as conn:
+            runtime = self.owner(conn)
+            if not lanes.compatible_global(conn, runtime):
+                return None
+            changes = getattr(self.service, "changes", None)
+            change_queue = (
+                " UNION ALL SELECT created_at,id FROM change_executions WHERE status='queued'"
+                if changes is not None and changes.configuration.enabled
+                else ""
+            )
+            barrier = self.store.row(
+                conn,
+                "SELECT created_at,id FROM (SELECT created_at,id FROM contract_impact_discoveries "
+                "WHERE status='queued'" + change_queue + ") ORDER BY created_at,id LIMIT 1",
+            )
+            rows = self.store.rows(
+                conn,
+                "SELECT j.id,j.created_at,j.body AS job_body,i.body AS frozen,c.body AS checkpoint "
+                "FROM contract_review_jobs j "
+                "JOIN contract_review_inputs i ON i.id=j.input_id "
+                "LEFT JOIN planning_requests p ON p.review_id=j.review_id "
+                "LEFT JOIN planning_checkpoints c ON c.id=p.current_checkpoint_id "
+                "WHERE j.status='queued' ORDER BY j.created_at,j.id",
+            )
+            for row in rows:
+                if barrier is not None and (barrier["created_at"], barrier["id"]) <= (
+                    row["created_at"],
+                    row["id"],
+                ):
+                    return None
+                frozen = json.loads(row["frozen"])
+                if not lanes.enabled({"frozen": frozen}) or json.loads(row["job_body"]).get(
+                    "purpose"
+                ):
+                    return None
+                if row["checkpoint"] is None:
+                    return None
+                state = json.loads(row["checkpoint"])
+                pending = state.get("pending_tool") or {}
+                lane = (
+                    "retrieval"
+                    if pending.get("arguments", {}).get("tool") == "retrieve"
+                    else "model"
+                )
+                if lanes.available(conn, runtime, lane):
+                    return super().claim(_conn=conn, _job_id=row["id"], _parallel=True)
+        return None
 
     def reserve_call(self, context, *args, **kwargs):
         if context.get("work_kind") == "impact":

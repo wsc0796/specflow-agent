@@ -2,6 +2,7 @@
 
 import json
 import socket
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,8 +23,17 @@ def tcp_server(monkeypatch):
 
         def get_request(self):
             connection, address = super().get_request()
-            self.accepts += 1
+            with self.count_lock:
+                self.accepts += 1
+                self.active_connections += 1
             return connection, address
+
+        def close_request(self, request):
+            try:
+                super().close_request(request)
+            finally:
+                with self.count_lock:
+                    self.active_connections -= 1
 
         def handle_error(self, *args):
             self.connection_errors += 1
@@ -45,6 +55,9 @@ def tcp_server(monkeypatch):
                 }
             )
             mode = self.server.modes.pop(0) if self.server.modes else "valid"
+            content = '{"ok":true}'
+            if self.server.model_callback is not None:
+                mode, content = self.server.model_callback(body)
             if mode == "disconnect":
                 self.close_connection = True
                 self.connection.shutdown(socket.SHUT_RDWR)
@@ -58,7 +71,7 @@ def tcp_server(monkeypatch):
                 else json.dumps(
                     {
                         "model": body["model"],
-                        "choices": [{"message": {"content": '{"ok":true}'}}],
+                        "choices": [{"message": {"content": content}}],
                         "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
                     }
                 ).encode()
@@ -73,6 +86,9 @@ def tcp_server(monkeypatch):
 
     server = Server(("127.0.0.1", 0), Handler)
     server.accepts = server.connection_errors = 0
+    server.active_connections = 0
+    server.count_lock = threading.Lock()
+    server.model_callback = None
     server.requests = []
     server.modes = []
     port = server.server_address[1]
@@ -80,11 +96,11 @@ def tcp_server(monkeypatch):
     thread.start()
 
     def only_bound_loopback(transport, request):
-        if (
-            request.url.scheme == "http"
-            and request.url.host == "127.0.0.1"
-            and request.url.port == port
-        ):
+        policy = sys.modules.get("specflow_inference_guard")
+        if policy is not None:
+            return policy.send_to_fixture(server, transport, request)
+        # The per-test network guard on older checkouts installs after collection.
+        if (request.url.scheme, request.url.host, request.url.port) == ("http", "127.0.0.1", port):
             return REAL_HANDLE_REQUEST(transport, request)
         raise AssertionError("Non-fixture HTTP remains forbidden")
 

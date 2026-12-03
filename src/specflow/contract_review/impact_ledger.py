@@ -115,8 +115,8 @@ class ImpactLedger:
 
     def claim(self, *, _conn=None):
         with self.store.transaction() if _conn is None else nullcontext(_conn) as conn:
-            runtime = self.owner(conn)
-            if runtime["slot_call_id"] or runtime["slot_discovery_call_id"]:
+            self.owner(conn)
+            if self.owner_ledger.has_physical_io(conn):
                 return None
             row = self.store.row(
                 conn,
@@ -194,8 +194,8 @@ class ImpactLedger:
             raise ReviewError("BUDGET_EXHAUSTED", "发现请求超出冻结参数或上下文预算。")
         with self.store.transaction() as conn:
             row, body = self.fence(conn, context)
-            runtime = self.owner(conn)
-            if runtime["slot_call_id"] or runtime["slot_discovery_call_id"]:
+            self.owner(conn)
+            if self.owner_ledger.has_physical_io(conn):
                 raise ReviewError("CALL_RESULT_UNKNOWN", "共享物理调用尚未收尾。")
             dimension = "model_calls" if kind == "model" else "tool_actions"
             limit = profile["model_call_limit" if kind == "model" else "tool_action_limit"]

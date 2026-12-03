@@ -35,6 +35,7 @@ from specflow.planning.trial_guard import (
 
 REPO = Path(__file__).resolve().parents[2]
 CLI = REPO / "scripts/planning/run_paperless_trial.py"
+TRIAL_PROCESS = Path(__file__).with_name("_runtime_trial_process.py")
 
 
 @pytest.fixture
@@ -376,6 +377,7 @@ def offline_archive(tmp_path, trial_source, cli_module):
     completed = subprocess.run(
         [
             sys.executable,
+            str(TRIAL_PROCESS),
             str(CLI),
             "--output",
             str(output),
@@ -524,43 +526,23 @@ def test_forced_stop_owns_actual_api_process_and_no_provider_dispatch(
     output = tmp_path / "forced"
     request = tmp_path / "request.md"
     request.write_text("只做受控进程退出验证", encoding="utf-8")
-    code = r"""
-import importlib.util,json,sqlite3,subprocess,sys
-from pathlib import Path
-spec=importlib.util.spec_from_file_location('forced_trial_cli',sys.argv[1])
-module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-config=module.prepare(Path(sys.argv[2]),Path(sys.argv[3]),Path(sys.argv[4]),sys.argv[5],'forced-api-only')
-original_request=module.httpx.Client.request
-def request(self,method,url,*args,**kwargs):
-    if method.upper()=='POST' and str(url).endswith('/api/v1/projects'):
-        raise RuntimeError('CONTROLLED_STOP_BEFORE_INTAKE')
-    return original_request(self,method,url,*args,**kwargs)
-module.httpx.Client.request=request
-original_wait=subprocess.Popen.wait
-def wait(self,timeout=None):
-    if timeout==45:
-        raise subprocess.TimeoutExpired(self.args,timeout)
-    return original_wait(self,timeout)
-subprocess.Popen.wait=wait
-try: module.execute_offline(config)
-except RuntimeError: pass
-receipt=json.loads((Path(sys.argv[2])/'run-receipt.json').read_text(encoding='utf-8'))
-assert receipt['forced_stop'] and receipt['process_exited'] and receipt['runtime_identity_verified']
-assert receipt['pid']==receipt['runtime_identity']['pid']
-with sqlite3.connect(Path(sys.argv[2])/'trial-budget.sqlite') as conn:
-    assert conn.execute('SELECT count(*) FROM calls').fetchone()[0]==0
-print(json.dumps(receipt))
-"""
     result = subprocess.run(
         [
             sys.executable,
-            "-c",
-            code,
+            str(TRIAL_PROCESS),
             str(CLI),
+            "--force-stop-before-intake",
+            "--output",
             str(output),
+            "--repository",
             str(trial_source[0]),
+            "--request",
             str(request),
+            "--commit",
             trial_source[1],
+            "--trial-id",
+            "forced-api-only",
+            "--offline",
         ],
         cwd=REPO,
         env=cli_module.isolated_environment(),
@@ -570,6 +552,13 @@ print(json.dumps(receipt))
         timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+    receipt = json.loads((output / "run-receipt.json").read_text(encoding="utf-8"))
+    assert receipt["forced_stop"] and receipt["process_exited"]
+    assert receipt["runtime_identity_verified"]
+    assert receipt["pid"] == receipt["runtime_identity"]["pid"]
+    assert receipt["real_remote_requests"] == 0
+    with sqlite3.connect(output / "trial-budget.sqlite") as conn:
+        assert conn.execute("SELECT count(*) FROM calls").fetchone()[0] == 0
 
 
 def test_worker_budget_unknown_usage_preserves_none_and_reserved_liability():
