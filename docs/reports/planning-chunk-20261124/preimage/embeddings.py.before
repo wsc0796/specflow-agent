@@ -1,0 +1,109 @@
+"""Optional, lazy, fixed-artifact CPU encoder; never downloads or calls a provider."""
+
+import hashlib
+import json
+from pathlib import Path
+
+from specflow.contract_review.common import ReviewError
+
+MODEL_REVISION = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+MODEL_HASH = "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f"
+TOKENIZER_HASH = "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8"
+
+
+class LocalEncoder:
+    dimension = 384
+    max_tokens = 128
+    max_batch = 8
+
+    def __init__(self, directory):
+        try:
+            import numpy as np
+            import onnxruntime as ort
+            from tokenizers import Tokenizer
+        except ImportError as error:
+            raise ReviewError(
+                "RETRIEVAL_EXTRA_UNAVAILABLE", "需显式安装retrieval extra；未使用假向量。", 503
+            ) from error
+        self.np = np
+        self.directory = Path(directory).resolve()
+        model, tokenizer = (
+            self.directory / "onnx/model_quint8_avx2.onnx",
+            self.directory / "tokenizer.json",
+        )
+        for path, expected in ((model, MODEL_HASH), (tokenizer, TOKENIZER_HASH)):
+            try:
+                with path.open("rb") as source:
+                    actual = hashlib.file_digest(source, "sha256").hexdigest()
+            except OSError as error:
+                raise ReviewError(
+                    "LOCAL_MODEL_UNAVAILABLE", "固定本地模型尚未准备；不会自动下载。", 503
+                ) from error
+            if actual != expected:
+                raise ReviewError(
+                    "LOCAL_MODEL_INTEGRITY_INVALID", "本地模型/分词器hash与冻结版本不符。", 503
+                )
+        pooling = json.loads((self.directory / "1_Pooling/config.json").read_text())
+        if pooling["word_embedding_dimension"] != 384 or not pooling["pooling_mode_mean_tokens"]:
+            raise ReviewError("LOCAL_MODEL_INTEGRITY_INVALID", "池化配置不符。", 503)
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 2
+        options.inter_op_num_threads = 1
+        self.session = ort.InferenceSession(
+            str(model), sess_options=options, providers=["CPUExecutionProvider"]
+        )
+        self.inputs = {item.name: item.type for item in self.session.get_inputs()}
+        self.outputs = [
+            {"name": item.name, "type": item.type, "shape": item.shape}
+            for item in self.session.get_outputs()
+        ]
+        if not set(self.inputs) <= {"input_ids", "attention_mask", "token_type_ids"} or not {
+            "input_ids",
+            "attention_mask",
+        } <= set(self.inputs):
+            raise ReviewError("LOCAL_MODEL_SIGNATURE_INVALID", "模型输入端口不受支持。", 503)
+        if any(value != "tensor(int64)" for value in self.inputs.values()):
+            raise ReviewError("LOCAL_MODEL_SIGNATURE_INVALID", "模型输入类型不是int64。", 503)
+        self.tokenizer = Tokenizer.from_file(str(tokenizer))
+        self.tokenizer.enable_truncation(max_length=self.max_tokens)
+        self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("<pad>"), pad_token="<pad>")
+        self.identity = {
+            "repository": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            "revision": MODEL_REVISION,
+            "sha256": MODEL_HASH,
+            "tokenizer_hash": TOKENIZER_HASH,
+            "pooling": "attention_mask_mean",
+            "normalization": "L2",
+            "dimension": 384,
+            "max_tokens": 128,
+            "provider": "CPUExecutionProvider",
+        }
+
+    def encode(self, texts):
+        if len(texts) > 10000 or any(
+            not isinstance(text, str) or not text.strip() for text in texts
+        ):
+            raise ReviewError("EMBEDDING_INPUT_INVALID", "编码输入为空或数量超限。", 422)
+        np, result = self.np, []
+        for offset in range(0, len(texts), self.max_batch):
+            encoded = self.tokenizer.encode_batch(texts[offset : offset + self.max_batch])
+            arrays = {
+                "input_ids": np.asarray([item.ids for item in encoded], dtype=np.int64),
+                "attention_mask": np.asarray(
+                    [item.attention_mask for item in encoded], dtype=np.int64
+                ),
+                "token_type_ids": np.asarray([item.type_ids for item in encoded], dtype=np.int64),
+            }
+            outputs = self.session.run(None, {key: arrays[key] for key in self.inputs})
+            tokens = next(
+                (item for item in outputs if item.ndim == 3 and item.shape[-1] == 384), None
+            )
+            if tokens is None:
+                raise ReviewError("LOCAL_MODEL_SIGNATURE_INVALID", "缺少384维token输出。", 503)
+            mask = arrays["attention_mask"][:, :, None].astype(np.float32)
+            pooled = (tokens.astype(np.float32) * mask).sum(1) / np.maximum(mask.sum(1), 1e-9)
+            pooled /= np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12)
+            if not np.isfinite(pooled).all():
+                raise ReviewError("EMBEDDING_OUTPUT_INVALID", "模型输出包含非有限值。", 503)
+            result.extend(pooled.astype(np.float32).tolist())
+        return result

@@ -1,0 +1,156 @@
+FF.                                                                      [100%]
+================================== FAILURES ===================================
+__ test_directory_overview_keeps_earliest_first_line_chunk[plain-first-line] __
+
+app_client = <function app_client.<locals>.start at 0x000001AB2FD8CAE0>
+fixed_git = (WindowsPath('C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-560/test_directory_overview_keeps_0/repo'), '0b9f4f98df57551b2f07623ecc4defb8efab33bd')
+tmp_path = WindowsPath('C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-560/test_directory_overview_keeps_0')
+prefix = ''
+
+    @pytest.mark.parametrize(
+        "prefix",
+        ["", " " * 300, "\n"],
+        ids=["plain-first-line", "blank-prefix-same-line", "blank-first-line"],
+    )
+    def test_directory_overview_keeps_earliest_first_line_chunk(
+        app_client, fixed_git, tmp_path, prefix
+    ):
+        document = tmp_path / "long-first-line.md"
+        original = prefix + "OPENING_REQUIRED_CONTEXT " + "middle_content " * 60 + "TAIL_ONLY"
+        document.write_bytes(original.encode())
+        with app_client(engine_version="planning-engine.s3") as (client, app):
+            accepted, _ = s3_create(client, fixed_git, document)
+            domain = app.state.contract_reviews.planning
+            domain.retrieval._encoder = BudgetEncoder()
+            base = f"/api/v1/planning-requests/{accepted['planning_id']}"
+            built = client.post(base + "/index")
+            assert built.status_code == 200, built.text
+            units = sorted(
+                (
+                    unit
+                    for unit in stored_units(domain, accepted["input_id"])
+                    if unit["path"] == "guide/policy.md"
+                ),
+                key=lambda unit: unit["start_offset"],
+            )
+            assert len(units) > 1
+            # Make the bad overwrite deterministic instead of relying on random
+            # project/input identities and their hashed unit-ID ordering.
+            with domain.store.transaction() as conn:
+                for position, unit in enumerate(units):
+                    previous = unit["id"]
+                    unit["id"] = f"pu_directory_order_{position:04d}"
+                    domain.store.execute(
+                        conn,
+                        "UPDATE planning_retrieval_units SET id=:id,body=:body WHERE id=:previous",
+                        id=unit["id"],
+                        body=canonical(unit),
+                        previous=previous,
+                    )
+            eligible = [unit for unit in units if unit["start_line"] == 1]
+            if prefix == "\n":
+                # Pure blank first-line chunks are omitted. Keep the existing
+                # missing-overview contract instead of expanding to later lines.
+                assert not eligible
+            else:
+                assert len(eligible) > 1
+                if prefix:
+                    assert 0 < eligible[0]["start_offset"] <= len(prefix)
+                    assert original[: eligible[0]["start_offset"]].isspace()
+                else:
+                    assert eligible[0]["start_offset"] == 0
+            directory = client.get(base + "/directory", params={"level": "L1"})
+            assert directory.status_code == 200, directory.text
+            value = directory.json()
+            entry = next(row for row in value["entries"] if row["path"] == "guide/policy.md")
+            expected = eligible[0]["text"][:240] if eligible else None
+>           assert entry["overview"] == expected
+E           AssertionError: assert 'nt middle_co...ent TAIL_ONLY' == 'OPENING_REQU...dle_content m'
+E             
+E             - OPENING_REQUIRED_CONTEXT middle_content middle_content middle_content middle_content middle_content middle_content m
+E             ? ^^^^^^^^^^^^^^^^^^^^^^^^
+E             + nt middle_content middle_content middle_content middle_content middle_content middle_content middle_content TAIL_ONLY
+E             ? ^^                                                                                            +++++++++++++++++++++++
+
+tests\planning\test_chunking_integration.py:102: AssertionError
+_ test_directory_overview_keeps_earliest_first_line_chunk[blank-prefix-same-line] _
+
+app_client = <function app_client.<locals>.start at 0x000001AB2FE82F20>
+fixed_git = (WindowsPath('C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-560/test_directory_overview_keeps_1/repo'), '0b9f4f98df57551b2f07623ecc4defb8efab33bd')
+tmp_path = WindowsPath('C:/Users/50469/AppData/Local/Temp/pytest-of-50469/pytest-560/test_directory_overview_keeps_1')
+prefix = '                                                                                                                     ...                                                                                                                      '
+
+    @pytest.mark.parametrize(
+        "prefix",
+        ["", " " * 300, "\n"],
+        ids=["plain-first-line", "blank-prefix-same-line", "blank-first-line"],
+    )
+    def test_directory_overview_keeps_earliest_first_line_chunk(
+        app_client, fixed_git, tmp_path, prefix
+    ):
+        document = tmp_path / "long-first-line.md"
+        original = prefix + "OPENING_REQUIRED_CONTEXT " + "middle_content " * 60 + "TAIL_ONLY"
+        document.write_bytes(original.encode())
+        with app_client(engine_version="planning-engine.s3") as (client, app):
+            accepted, _ = s3_create(client, fixed_git, document)
+            domain = app.state.contract_reviews.planning
+            domain.retrieval._encoder = BudgetEncoder()
+            base = f"/api/v1/planning-requests/{accepted['planning_id']}"
+            built = client.post(base + "/index")
+            assert built.status_code == 200, built.text
+            units = sorted(
+                (
+                    unit
+                    for unit in stored_units(domain, accepted["input_id"])
+                    if unit["path"] == "guide/policy.md"
+                ),
+                key=lambda unit: unit["start_offset"],
+            )
+            assert len(units) > 1
+            # Make the bad overwrite deterministic instead of relying on random
+            # project/input identities and their hashed unit-ID ordering.
+            with domain.store.transaction() as conn:
+                for position, unit in enumerate(units):
+                    previous = unit["id"]
+                    unit["id"] = f"pu_directory_order_{position:04d}"
+                    domain.store.execute(
+                        conn,
+                        "UPDATE planning_retrieval_units SET id=:id,body=:body WHERE id=:previous",
+                        id=unit["id"],
+                        body=canonical(unit),
+                        previous=previous,
+                    )
+            eligible = [unit for unit in units if unit["start_line"] == 1]
+            if prefix == "\n":
+                # Pure blank first-line chunks are omitted. Keep the existing
+                # missing-overview contract instead of expanding to later lines.
+                assert not eligible
+            else:
+                assert len(eligible) > 1
+                if prefix:
+                    assert 0 < eligible[0]["start_offset"] <= len(prefix)
+                    assert original[: eligible[0]["start_offset"]].isspace()
+                else:
+                    assert eligible[0]["start_offset"] == 0
+            directory = client.get(base + "/directory", params={"level": "L1"})
+            assert directory.status_code == 200, directory.text
+            value = directory.json()
+            entry = next(row for row in value["entries"] if row["path"] == "guide/policy.md")
+            expected = eligible[0]["text"][:240] if eligible else None
+>           assert entry["overview"] == expected
+E           AssertionError: assert '_content mid...ent TAIL_ONLY' == '            ...     OPENING_'
+E             
+E             -                                                                      OPENING_
+E             + _content middle_content middle_content middle_content middle_content TAIL_ONLY
+
+tests\planning\test_chunking_integration.py:102: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\50469\specflow-h04-f03-20261023\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk[plain-first-line]
+FAILED tests/planning/test_chunking_integration.py::test_directory_overview_keeps_earliest_first_line_chunk[blank-prefix-same-line]
+2 failed, 1 passed, 1 warning in 5.24s

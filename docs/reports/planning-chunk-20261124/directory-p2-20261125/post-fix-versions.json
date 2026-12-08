@@ -1,0 +1,20 @@
+{
+  "captured_utc": "2026-11-25T01:15:55.760425+00:00",
+  "actual_local_date": "2026-11-25",
+  "files": [
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/retrieval.py",
+      "bytes": 30608,
+      "mtime_ns": 1795567482144621200,
+      "sha256": "4210a6a00f3d5fe5fb8f34acf8508c2718cc7e27b1464496f728347f51f909aa"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_chunking_integration.py",
+      "bytes": 15381,
+      "mtime_ns": 1795567436028896000,
+      "sha256": "6d631106f4fcad3320afa7831d5725dbbeb0c90894e9271d582e343ddec1eaed"
+    }
+  ],
+  "scope": "Only directory summary selection and its regression test; C1/C2 and other C3 code untouched",
+  "e0_product_run_allowed": false
+}

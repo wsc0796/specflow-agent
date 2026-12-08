@@ -1,0 +1,98 @@
+--- before/src/specflow/planning/retrieval.py
++++ after/src/specflow/planning/retrieval.py
+@@ -619,7 +619,7 @@
+             ]
+             paths = [path for path in paths if matches_scope(path, arguments)]
+             level = arguments["level"]
+-            summaries = {}
++            summaries, summary_offsets = {}, {}
+             if self.status(conn, review, frozen, index) == "ready":
+                 for row in conn.execute(
+                     text(
+@@ -629,7 +629,13 @@
+                     {"p0": review["current_input_id"], "p1": review["project_id"]},
+                 ):
+                     unit = json.loads(row[0])
+-                    if unit["start_line"] == 1:
++                    if unit["start_line"] == 1 and (
++                        unit["path"] not in summary_offsets
++                        or unit["start_offset"] < summary_offsets[unit["path"]]
++                    ):
++                        # Several token-bounded chunks can share the first line.
++                        # Keep its earliest retained slice, independent of ID order.
++                        summary_offsets[unit["path"]] = unit["start_offset"]
+                         summaries[unit["path"]] = {
+                             "overview": unit["text"][:240],
+                             "source_version": unit["source_version"],
+--- before/tests/planning/test_chunking_integration.py
++++ after/tests/planning/test_chunking_integration.py
+@@ -40,6 +40,69 @@
+                 (input_id,),
+             )
+         ]
++
++
++@pytest.mark.parametrize(
++    "prefix",
++    ["", " " * 300, "\n"],
++    ids=["plain-first-line", "blank-prefix-same-line", "blank-first-line"],
++)
++def test_directory_overview_keeps_earliest_first_line_chunk(
++    app_client, fixed_git, tmp_path, prefix
++):
++    document = tmp_path / "long-first-line.md"
++    original = prefix + "OPENING_REQUIRED_CONTEXT " + "middle_content " * 60 + "TAIL_ONLY"
++    document.write_bytes(original.encode())
++    with app_client(engine_version="planning-engine.s3") as (client, app):
++        accepted, _ = s3_create(client, fixed_git, document)
++        domain = app.state.contract_reviews.planning
++        domain.retrieval._encoder = BudgetEncoder()
++        base = f"/api/v1/planning-requests/{accepted['planning_id']}"
++        built = client.post(base + "/index")
++        assert built.status_code == 200, built.text
++        units = sorted(
++            (
++                unit
++                for unit in stored_units(domain, accepted["input_id"])
++                if unit["path"] == "guide/policy.md"
++            ),
++            key=lambda unit: unit["start_offset"],
++        )
++        assert len(units) > 1
++        # Make the bad overwrite deterministic instead of relying on random
++        # project/input identities and their hashed unit-ID ordering.
++        with domain.store.transaction() as conn:
++            for position, unit in enumerate(units):
++                previous = unit["id"]
++                unit["id"] = f"pu_directory_order_{position:04d}"
++                domain.store.execute(
++                    conn,
++                    "UPDATE planning_retrieval_units SET id=:id,body=:body WHERE id=:previous",
++                    id=unit["id"],
++                    body=canonical(unit),
++                    previous=previous,
++                )
++        eligible = [unit for unit in units if unit["start_line"] == 1]
++        if prefix == "\n":
++            # Pure blank first-line chunks are omitted. Keep the existing
++            # missing-overview contract instead of expanding to later lines.
++            assert not eligible
++        else:
++            assert len(eligible) > 1
++            if prefix:
++                assert 0 < eligible[0]["start_offset"] <= len(prefix)
++                assert original[: eligible[0]["start_offset"]].isspace()
++            else:
++                assert eligible[0]["start_offset"] == 0
++        directory = client.get(base + "/directory", params={"level": "L1"})
++        assert directory.status_code == 200, directory.text
++        value = directory.json()
++        entry = next(row for row in value["entries"] if row["path"] == "guide/policy.md")
++        expected = eligible[0]["text"][:240] if eligible else None
++        assert entry["overview"] == expected
++        if eligible:
++            assert entry["summary_version"] == retrieval.digest(eligible[0])
++        assert value["summary_is_evidence"] is False and value["evidence"] == []
+ 
+ 
+ def test_old_index_requires_explicit_rebuild_after_strategy_change(app_client, fixed_git):

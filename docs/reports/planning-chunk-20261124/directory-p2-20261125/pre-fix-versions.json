@@ -1,0 +1,18 @@
+{
+  "captured_utc": "2026-11-25T00:43:23.626176+00:00",
+  "actual_local_date": "2026-11-25",
+  "files": [
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/src/specflow/planning/retrieval.py",
+      "bytes": 30176,
+      "mtime_ns": 1795524230192910300,
+      "sha256": "13ef7520074a4e15ba0be3da223b684cea227abf69f82616a4334decc31321d5"
+    },
+    {
+      "path": "C:/Users/50469/specflow-h04-f03-20261023/tests/planning/test_chunking_integration.py",
+      "bytes": 12480,
+      "mtime_ns": 1795524230194923200,
+      "sha256": "91206eb35f06ac3a545b95ff7b8a1f220eb467ceb2b186fad729b231c52b3f30"
+    }
+  ]
+}

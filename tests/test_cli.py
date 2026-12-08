@@ -122,7 +122,15 @@ def test_cli_mock_run_creates_artifacts(tmp_path: Path) -> None:
     }
 
 
-def test_cli_provider_config_missing_reports_clearly(tmp_path: Path) -> None:
+def test_cli_provider_config_missing_reports_clearly(tmp_path: Path, monkeypatch) -> None:
+    # This case requires missing configuration even on a configured developer host.
+    for variable in (
+        "SPECFLOW_LLM_BASE_URL",
+        "SPECFLOW_LLM_API_KEY",
+        "SPECFLOW_LLM_MODEL",
+        "SPECFLOW_LLM_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(variable, raising=False)
     repo = tmp_path / "test-repo"
     repo.mkdir()
     (repo / "app.py").write_text("x = 1", encoding="utf-8")

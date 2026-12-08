@@ -139,7 +139,18 @@ class RunService:
         self._coordinator = coordinator or DEFAULT_COORDINATOR
 
     def create(self, session: Session, payload: RunCreate) -> WorkflowRun:
-        project = session.get(Project, payload.project_id)
+        database = session.info.get("specflow_database")
+        mysql = database is not None and database.is_mysql
+        if mysql:
+            with database.factory() as reader:
+                project = reader.get(Project, payload.project_id)
+                if project is not None:
+                    reader.expunge(project)
+            # Preparation/executor I/O must not keep a read transaction open.
+            session.close()
+            database.mysql_runtime.assert_external_io_allowed()
+        else:
+            project = session.get(Project, payload.project_id)
         if project is None:
             raise LookupError("project not found")
         # Project records can predate an allowlist change, and a path can be
@@ -173,6 +184,12 @@ class RunService:
             run = self._start_run(session, project, payload, run_id, flight.metadata)
             try:
                 if flight.owner:
+                    if mysql:
+                        # A final physical-session admission, without holding
+                        # its SQL transaction/mutex during the mock executor.
+                        with database.write_connection() as connection:
+                            connection.execute(select(1))
+                        database.mysql_runtime.assert_external_io_allowed()
                     output = self.artifact_root / run.id
                     try:
                         result = run_multi_agent(
@@ -215,7 +232,16 @@ class RunService:
         payload: RunCreate,
         run_id: str,
         metadata: dict[str, str] | None,
+        _managed: bool = False,
     ) -> WorkflowRun:
+        database = session.info.get("specflow_database")
+        if database is not None and database.is_mysql and not _managed:
+            with database.write_session() as writer:
+                run = self._start_run(writer, project, payload, run_id, metadata, _managed=True)
+                writer.flush()
+                writer.refresh(run)
+                writer.expunge(run)
+                return run
         run = self.repository.add(
             session,
             WorkflowRun(
@@ -229,11 +255,13 @@ class RunService:
                 policy_hash=DEFAULT_POLICY.policy_hash(),
             ),
         )
-        session.commit()
+        if not _managed:
+            session.commit()
 
         run.current_state = RunStatus.RUNNING
         run.version += 1
-        session.commit()
+        if not _managed:
+            session.commit()
         return run
 
     def _finish_run(self, session: Session, run: WorkflowRun, result: RunResult) -> WorkflowRun:
@@ -249,6 +277,24 @@ class RunService:
                 run.error_code = "SINGLE_FLIGHT_ARTIFACT_UNAVAILABLE"
         run.finished_at = datetime.now(UTC)
         run.version += 1
+        database = session.info.get("specflow_database")
+        if database is not None and database.is_mysql:
+            with database.write_session() as writer:
+                current = writer.get(WorkflowRun, run.id)
+                if current is None:
+                    raise LookupError("run not found")
+                for field in (
+                    "current_state",
+                    "result_status",
+                    "error_code",
+                    "artifact_directory",
+                    "finished_at",
+                ):
+                    setattr(current, field, getattr(run, field))
+                current.version += 1
+                writer.flush()
+                run.version = current.version
+            return run
         try:
             session.commit()
         except Exception:
@@ -292,6 +338,25 @@ class RunService:
     def record_decision(
         self, session: Session, run_id: str, payload: ReviewDecisionCreate
     ) -> ReviewDecision:
+        database = session.info.get("specflow_database")
+        if database is not None and database.is_mysql:
+            with database.factory() as reader:
+                run = self.get(reader, run_id)
+                reader.expunge(run)
+            session.close()
+            database.mysql_runtime.assert_external_io_allowed()
+            self._reviewable_artifact_files(run)
+            with database.write_session() as writer:
+                current = self.get(writer, run_id)
+                if (
+                    current.current_state != run.current_state
+                    or current.artifact_directory != run.artifact_directory
+                ):
+                    raise ReviewUnavailableError("review state changed")
+                decision = self.repository.add_decision(writer, current, payload)
+                writer.refresh(decision)
+                writer.expunge(decision)
+                return decision
         run = self.get(session, run_id)
         self._reviewable_artifact_files(run)
         decision = self.repository.add_decision(session, run, payload)
@@ -352,7 +417,7 @@ def recover_interrupted_runs(database: Database) -> int:
     This does not retry or resume work: after a process restart, the synchronous
     mock executor that owned a durable ``running`` row no longer exists.
     """
-    with database.engine.begin() as connection:
+    with database.write_connection() as connection:
         result = connection.execute(
             update(WorkflowRun)
             .where(WorkflowRun.current_state == RunStatus.RUNNING)

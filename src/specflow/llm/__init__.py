@@ -9,7 +9,7 @@ from specflow.llm.exceptions import (
 )
 from specflow.llm.mock import MockLLMClient
 from specflow.llm.models import LLMMessage, LLMRequest, LLMResponse, LLMUsage
-from specflow.llm.providers import OpenAICompatibleConfig, OpenAICompatibleLLMClient
+from specflow.llm.providers import OpenAICompatibleConfig
 
 __all__ = [
     "LLMClient",
@@ -25,3 +25,12 @@ __all__ = [
     "OpenAICompatibleConfig",
     "OpenAICompatibleLLMClient",
 ]
+
+
+def __getattr__(name: str):
+    if name == "OpenAICompatibleLLMClient":
+        from specflow.llm.providers import OpenAICompatibleLLMClient
+
+        globals()[name] = OpenAICompatibleLLMClient
+        return OpenAICompatibleLLMClient
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
